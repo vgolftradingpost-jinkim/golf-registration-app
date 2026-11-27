@@ -33,7 +33,8 @@
 
 - **Claude 실패 시 폴백**: API 키 없음·오류·응답 지연이면 ⑤ 확인 화면을 빈 상태로 열어 필드별 단계 입력으로 진행
 - **필드별 재입력 매칭 방식**: 발음 정규화(숫자 단어→숫자 `four thirty`→`430`, 한 글자씩 읽은 알파벳 결합, 공백·기호 무시) + 받아쓴 후보 5개 전부 대조 + 확신도에 따라 자동 확정 / 상위 3개 버튼 / 원문 유지
-- **음성 인식 단계 바이어스(가능하면)**: Chrome `SpeechRecognition.phrases`(실험 기능)에 현재 필드 후보를 전달. 지원 여부를 PoC에서 확인하고, 미지원이면 없이 동작
+- ~~음성 인식 단계 바이어스(phrases)~~ — 사용자 폰 Chrome에서 미지원 확인(PoC 1차) → 제외
+- **골프 오인식 별칭 사전**: 실기기에서 반복 관찰된 받아쓰기 오류를 해석 전에 교정 (route→wood, Steve→stiff, Plex→flex, veggie→wedge, shopping/shot→shaft, Tennessee/10-day→TENSEI, seem→sim, crawfish/grapple→graphite, jealous→zelos …) — 규칙 단일 소스로 `rules.js`에
 - 기존 원칙 유지: **DB에 없으면 강제 변환하지 않고 원문 유지**(신모델 대응)
 
 ### 왜 이 구조인가 (검토 요약)
@@ -78,6 +79,7 @@ Claude에 보내는 브랜드·모델 목록 크기: Driver 약 6천 자, 최대
 | `rules.js` | 음성 키워드 사전(플렉스 발음 stiff/regular/senior/ladies/스티프/레귤러…, 왼손/레프티, 숫자 단어) — 규칙 단일 소스 |
 | `index.html` | 음성 패널, 확인 화면(필드별 상태색·후보 버튼·필드 재입력), `setInputMode('voice'|'manual')`, 문구 교체 |
 | `sw.js` | ASSETS에 `voice.js` 추가 (`CACHE_VERSION`은 push.bat 자동 갱신) |
+| `index.html` 모델 설정 | (PoC 1차 결과로 추가) API Key 모달의 모델 목록 정리 + 폰에 저장된 **서비스 종료 모델 자동 교체**(`claude-sonnet-4-20250514` 등 → `claude-sonnet-4-6`), 모델 없음(404) 시 기본 모델로 1회 재시도 |
 
 ### 4-3. 문서
 `CLAUDE.md`(v25), `docs/data_analysis.md`, `workflow.md`, `improve-plan.md`, 이 계획서
@@ -109,7 +111,8 @@ Edit 이후 로직, TITLE/SPEC 규칙, Export, 매칭 DB 구조, VGT 프록시, 
 | 받아쓰기 품질 | 한 문장 문맥 + Claude 교정 + 필드별 재입력 + 입력칸 직접 수정, PoC 선검증 |
 | Claude의 그럴듯한 오답 | DB 검증 색 표시 + 확인 화면 필수 |
 | HTTPS 필요 | 라이브 URL은 OK, `start_server.bat`(`http://IP:8080`)에서는 마이크 차단 |
-| phrases 바이어스 미지원 가능 | 기능 감지 후 선택 적용 |
+| phrases 바이어스 미지원 | 사용자 Chrome(Android, v158)에서 미지원 확인 → **사용 안 함** |
+| 저장된 모델이 서비스 종료 | 2026-06-15 Sonnet 4 종료로 폰의 옛 설정이 전부 실패한 사례 → 자동 교체 + 재시도 |
 | DB 표기 변형(대소문자 외 공백·기호) | 화면 표시 시 묶음 처리, 저장은 대표 표기 |
 | 대형 파일 편집 손상 이력 | Python 치환 + read-back 대조 |
 | SW 캐시 | push.bat 자동 갱신 + PWA 완전 종료 후 재실행 |
@@ -133,3 +136,13 @@ Edit 이후 로직, TITLE/SPEC 규칙, Export, 매칭 DB 구조, VGT 프록시, 
   - 검증: jsdom + SpeechRecognition/fetch/clipboard 모킹 **87케이스 전부 PASS**, JS 오류 0 — 정규화 단위 15, 로드 6, 한 문장+Claude 20, 필드 재입력 10, 기록/복사 11, 키 없음 폴백(Wood) 9, 오류 분기(401/JSON 깨짐/권한 거부/무음/미지원/Putter/Type 변경) 16
   - 발견·수정: 모델 표기 변형(`STEALTH PLUS+`/`Stealth PLUS`/`STEALTH PLUS +`)을 묶으면 대표 표기만 남는데, 모델별 샤프트 조회가 대표 표기 키만 봐서 다른 변형의 샤프트가 누락됨 → 변형 키 전부 합산하도록 수정
   - 확인된 한계: Claude가 말한 샤프트가 그 모델의 DB 이력에 없으면(예: Stealth PLUS + Ventus Red 6) 노랑으로 남고 근접 후보 버튼만 제시 — 의도된 동작(강제 변환 금지)
+- 2026-11-27: **PoC 1차 실기기 테스트** (Android Chrome 158, en-US, 클럽 6개 — Driver 1 / Wood 2 / Hybrid 2 / Wedge 1)
+  - **Claude 6건 전부 실패**: 폰 앱에 저장된 모델 `claude-sonnet-4-20250514`가 2026-06-15 서비스 종료 → API가 `model: …` 오류. (이 폰에서는 앱의 사진 분석도 같은 원인으로 실패 중이었을 것) → 결과적으로 6건 모두 로컬 매칭 폴백으로 처리됨
+  - 로컬 매칭(v1): 브랜드 6/6, 모델 3/6, 샤프트 2/6, 말한 필드 전체 17/29(59%)
+  - 버그: **브랜드명이 샤프트로 들어감**(DB에 샤프트명이 "TaylorMade"/"Callaway"인 행 존재) 3건
+  - 반복 오인식: wood→route(2), stiff→Steve(2), flex→Plex, shaft→shopping/shot, TENSEI→10-day/Tennessee, SIM2→seem to, wedge→veggie, graphite shaft→crawfish/grapple shot
+  - 필드만 다시 말하기: 한 단어만 말하면 받아쓰기가 더 나빠짐("Tennessee", "symptomaticity", "jealous 7") + 후보가 없을 때 그 글자를 칸에 덮어쓰던 문제
+  - phrases 미지원, 1건당 58~131초(탐색 포함)
+- 2026-11-27: **PoC v2 반영** — ① 모델: 종료 모델 자동 대체(Sonnet 4.6) + 모델 오류 시 1회 재시도·기록 + 화면 모델 선택(앱 설정/Sonnet 4.6/Sonnet 5.5) + 앱 설정이 종료 모델이면 경고 ② 문장 매칭: 오인식 별칭, 자음 골격 비교, 단어 묶음(1~5개) 퍼지, 샤프트 후보에서 브랜드·모델명·"Driver" 제외 + "shaft" 뒤 구간 우선, 플렉스("flex Sr"/"stiff regular"), 번호("3 wood"/"for hybrid"/"M23 route"→M2+3W/"N번"), 성별·손잡이, 정확 일치 시 긴 이름 우선 ③ Claude가 비운 칸은 로컬 추정으로 노랑 채움 ④ 필드 재입력: 별칭·골격 적용, 후보 없으면 덮어쓰지 않고 "못 알아들음 + [들은 그대로 쓰기]", Claude 보조 오류 기록 ⑤ phrases 옵션 제거
+  - 같은 6문장 재실행(로컬만): 받아쓰기 자체가 망가진 샤프트 2건("2:00 p.m. 1:30 217", "280 t achi 60")을 제외한 말한 필드 전부 정답. ⚠ 별칭 일부가 이 6문장에서 나왔으므로 새 문장에서는 낮아질 수 있음
+  - 검증: jsdom 모킹 **120케이스 전부 PASS** (기존 87 갱신 + 모델 대체 6, 실제 받아쓰기 회귀 13, 필드 재입력 v2 9, Claude+로컬 보완 5)

@@ -85,7 +85,7 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
-## 진행 중 (v25, 2026-11-27) — 음성 입력 전환 **Phase 1(PoC)**: 테스트 전용 `app/voice-test.html` 추가(앱 화면·`sw.js` ASSETS 미연결, 앱 코드 무변경). 구조 확정: Type 직접 선택 → 한 문장 음성 → Claude 해석 → DB 검증 → 확인 화면에서 틀린 필드만 단계별 재입력. 계획·진행 기록: `docs/improve-plan_voice-input_20261127.md`
+## 진행 중 (v25, 2026-11-27) — 음성 입력 전환 **Phase 1(PoC)**: 테스트 전용 `app/voice-test.html` 추가(앱 화면·`sw.js` ASSETS 미연결, 앱 코드 무변경). 구조 확정: Type 직접 선택 → 한 문장 음성 → Claude 해석 → DB 검증 → 확인 화면에서 틀린 필드만 단계별 재입력. 계획·진행 기록: `docs/improve-plan_voice-input_20261127.md` · PoC v2(1차 실기기 결과 반영) 2026-11-27
 
 ## 현재 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
 
@@ -430,6 +430,8 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
+- **(v25) Claude 호출이 전부 실패하면 먼저 폰에 저장된 모델을 의심할 것** — `localStorage.claude_model`에 옛 버전 앱에서 고른 모델이 남는다. 2026-06-15 `claude-sonnet-4-20250514`(Sonnet 4) 서비스 종료 후 그 폰의 사진 분석·음성 해석이 모두 `model: claude-sonnet-4-20250514` 오류로 실패했음(PoC 1차에서 발견). 앱 API Key 화면에서 모델을 다시 골라 저장하면 즉시 해결. v25 본작업에서 종료 모델 자동 교체 + 404 재시도 넣을 것.
+- **(v25) 샤프트 매칭 시 브랜드명을 제외할 것** — DB에 샤프트명이 브랜드와 같은 행(`TaylorMade`, `Callaway`)과 `Driver` 같은 행이 있어, 문장에 브랜드가 나오면 그게 샤프트로 잡힌다(PoC 1차 3/6건).
 - **(v25) 마이크(음성 인식)는 HTTPS에서만 동작** — 라이브 URL(github.io)은 OK, `start_server.bat`의 `http://[IP]:8080`에서는 막힌다. 음성 기능 테스트는 라이브 URL로.
 - **(v25) 음성 매칭은 철자가 아니라 발음 기준으로 정규화할 것** — v13 실패 원인: `sim two max`↔`SIM2 MAX`를 철자 거리로 비교(0.47), `g four thirty`→후보 없음. 숫자 단어→숫자, 한 글자씩 읽은 알파벳 결합, 공백·기호 무시, `+`≡`plus` (`voice-test.html` `spokenTokens()`/`nameKey()`).
 - **(v25) DB 모델·샤프트 표기 변형은 대소문자 외에 공백·기호로도 갈라져 있다**(`STEALTH PLUS+`/`Stealth PLUS`/`STEALTH PLUS +`, `P790`/`P 790`, `ULT240J`/`ULT 240J`). 공백·기호 무시 키로 묶으면 대표 표기는 최다 표기(`Stealth PLUS`). 모델별 샤프트(`byModel`)를 찾을 때도 **변형 키 전부를 합산**해야 누락이 없다(PoC 검증 중 발견).
