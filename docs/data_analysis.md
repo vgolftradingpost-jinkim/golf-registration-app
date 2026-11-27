@@ -95,6 +95,10 @@ PRICE:         90.0
 > - 자동완성 마스터 `data/00 matching data.xlsx`(v23 기준 7,109행):
 >   Driver 1,583 / Wood 1,348 / Iron Set 1,249 / Wedge 1,032 / Hybrid 864 / Putter 808 / **Single Iron 202** / **Full Set 23** / Etc 0
 
+> **(v24, 2026-11-27) 자동완성 마스터 통째 교체** — Shopify 상품 export(`2026_11.xlsx`) 기반으로 교체, **9,181행**(고유 조합 6,277, 브랜드 205종):
+>   Driver 2,058 / Wood 1,678 / Iron Set 1,631 / Wedge 1,349 / Hybrid 1,116 / Putter 1,010 / Single Iron 293 / Full Set 46 / Etc 0
+> - 브랜드·모델 대소문자 통일, 브랜드 오타 수정, 번호뿐인 모델·Etc 액세서리 삭제. 내역 `docs/master-replace_changes_20261127.csv`, 교체 전 백업 `data/backup/00 matching data_20261127_pre-replace.xlsx`
+
 ---
 
 ## 4. PRODUCT NAME 컬럼 패턴 분석

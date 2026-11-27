@@ -85,7 +85,9 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
-## 현재 상태 (v23, 2026-11-27) — Single Iron 타입 도입: 매칭 데이터 Etc 재분류 + 앱 로직 + 폰 저장 데이터 일괄 변환 (아래 v23 변경 참조)
+## 현재 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
+
+## 이전 상태 (v23, 2026-11-27) — Single Iron 타입 도입: 매칭 데이터 Etc 재분류 + 앱 로직 + 폰 저장 데이터 일괄 변환 (아래 v23 변경 참조)
 
 ## 이전 상태 (v22, 2026-08-27) — VGT Store 조회 복구: corsproxy.io 익명 사용 중단(403) 대응 프록시 폴백 체인 도입 (아래 v22 변경 참조)
 
@@ -178,6 +180,30 @@ app/
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 ```
+
+### v24 변경 (2026-11-27, 매칭 마스터 통째 교체)
+
+사용자가 `data/incoming/2026_11.xlsx`(Shopify `products_export` 전체, 시트명 `products_export_1`, 9,209 유효행)를 신규 반입 파일로 넣음.
+사전 점검 결과 **신규분이 아니라 전체 상품 export** — 마스터와 완전 일치 1,748행, 브랜드+모델 기존 92%. `build_match_tree.py`는 기존 조합도 빈도에 **더하므로** 그대로 흡수하면 후보 순위가 왜곡됨 → 사용자 결정으로 **흡수 대신 마스터 통째 교체**.
+
+**사용자 확정 사항**: 마스터 완전 교체 · 기존 마스터에만 있던 TYPE+BRAND+MODEL 123조합은 버림 · 확실한 브랜드 오타만 수정 · 모델명 대소문자 통일(작업 중 추가 확인)
+
+**처리 내용** (정제 스크립트는 클라우드 작업공간에서 실행, 앱 코드·`build_match_tree.py` 무변경)
+- 백업: `data/backup/00 matching data_20261127_pre-replace.xlsx` (교체 전 v23 마스터 7,109행, 바이트 동일)
+- 새 마스터 `data/00 matching data.xlsx`: 시트 `final`, 헤더 TYPE/BRAND/MODEL/SHAFT, **9,181행** (고유 조합 6,277)
+  - TYPE: Driver 2,058 / Wood 1,678 / Iron Set 1,631 / Wedge 1,349 / Hybrid 1,116 / Putter 1,010 / Single Iron 293 / Full Set 46 / Etc 0
+- 브랜드 대소문자 통일 500행: 기존 마스터 표기 우선(`Ping`→`PING`, `Taylormade`→`TaylorMade`, `Honma`→`HONMA` …), 마스터에 없는 브랜드는 파일 내 최다 표기. 결과 대소문자 변형 0, 브랜드 205종
+- 브랜드 오타 38행: `TaylorMde`/`TaylerMade`/`Reserved: TaylorMade`→TaylorMade, `Callway`→Callaway, `Donlop`→DUNLOP, `DIWA`→DAIWA, `Nickaus`→Nicklaus, `Ben Horgan`→Ben Hogan, `XXO`→XXIO, `Pin`→PING, `Wison`→Wilson, `Honma Golf`→HONMA, `POWER BELT`·`PowerBilt`→POWER BILT, `LAAZRUS`→LAZRUS. 애매한 `PG`/`RC`/`DEMO`/`General`/`Paradise`는 유지
+- 모델명 대소문자 통일 529행(234그룹): 같은 TYPE+BRAND 안에서 최다 표기, 동률이면 기존 마스터 표기 우선 (`STEALTH`/`Stealth`, `SIM2 MAX`/`SIM2 Max` 등). 결과 변형 0
+- 삭제: 모델명이 번호뿐인 Single Iron 17행(`Frantia #7 Iron` 등), Etc 액세서리 11행(카트·캐디백·연습기구). 필수값 누락 행은 빌드 규칙대로 제외
+- 같은 조합의 반복 행은 유지(판매 빈도 = 후보 순위)
+- 행 단위 내역: `docs/master-replace_changes_20261127.csv` (1,099건, ACTION별)
+
+**검증**: (고유 조합 수는 모델명 대소문자 통일 후 기준 6,277 — 통일 전 6,386. Windows dry-run 결과와 일치 확인) 새 마스터 사본으로 `build_match_tree.py` 실행 — `--dry-run` 9,181건·품질 점검 이상 없음, 실빌드 시 match_tree 57KB(TYPE 8종, BRAND 조합 433) / shaft_index 245KB(byModel 2,163 / byBrand 130 / byType 8). 반영 파일 3종 read-back 바이트 대조 OK.
+
+**남은 수작업(Windows)**: ① `data/incoming/2026_11.xlsx`를 incoming 밖으로 이동(남아 있으면 새 마스터에 다시 흡수돼 이중 집계) ② `py build_match_tree.py --dry-run` → `흡수 예정` 없음·9,181건 확인 → `py build_match_tree.py` ③ `push.bat` ④ 폰 앱 재시작
+
+**참고**: SHAFT 표기 변형(대소문자만 다른 것)은 v23 마스터에도 97건 있었고 현재 126건 — 이번 범위 밖, 필요 시 별도 정리.
 
 ### v23 변경 (2026-11-27, Single Iron 타입 도입)
 
@@ -413,6 +439,8 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - Flex/브랜드/타입 규칙 변경 시 **반드시 `app/rules.js`와 `docs/data_analysis.md §7-3` 동시 수정**
 - **(v21) TITLE의 flex 표기를 바꿀 때**: `app/rules.js`의 `titleFlexLabel()`·`TITLE_FLEX_LABEL`·`TITLE_FLEX_OMIT` **한 곳만** 수정하면 생성(`regenerateFields`)·Export(`exportTitle`)·편집 모달(`saveEditModal`)에 동시 반영. `index.html`에 조건식을 다시 인라인으로 넣지 말 것(과거 이 인라인 조건이 규칙 이원화의 원인이었음).
 - **(v21) "Export에 옛 표기가 나온다"는 보고를 받으면**: 먼저 코드가 아니라 **저장 데이터**를 의심할 것. TITLE은 저장 시점 문자열이 그대로 굳으며, 목록 화면은 정규화를 거치지 않는다. 재현은 `regenerateFields()`를 jsdom으로 직접 돌려 확인(생성 로직 정상 여부) → 정상이면 편집 모달·구 저장분·SW 캐시 3가지를 점검.
+- **(v24) incoming 파일은 '신규분'만 넣을 것** — `build_match_tree.py`는 마스터에 이미 있는 조합도 빈도에 더한다(차단 안 함). Shopify 전체 export처럼 기존 데이터가 대부분인 파일은 흡수하면 후보 순위가 왜곡됨 → dry-run의 `그중 N행은 마스터에 이미 있는 조합` 수치를 먼저 확인하고, 크면 흡수 대신 마스터 교체(v24 방식) 또는 신규 조합만 추려 반입.
+- **(v24) 허용 외 TYPE은 경고만 나고 그대로 흡수된다** — `Iron`은 `Iron Set`으로 바뀌므로 단품은 반드시 `Single Iron`. 반입 파일의 브랜드·모델 대소문자 변형도 그대로 후보가 갈라지니 반입 전 정리.
 - **매칭 데이터 갱신 시**: `data/00 matching data.xlsx` 수정 → `py build_match_tree.py` 재실행 → JSON 2종 재생성 → push (sw.js CACHE_VERSION 자동 갱신). 자세한 운영(방법 A/B/C)은 계획서 §10-B.
 - **직접 입력 후보가 안 뜰 때**: ① JSON 로드 실패(콘솔 확인) ② `STATE.entries` 필드명(`type/brand/model/shaftModel`)이 match.js 추출자와 일치하는지 확인.
 - **드롭다운(v14)이 안 뜰 때**: ① `loadMatchData()` 완료 전이면 빈 목록 → `setInputMode('manual')`에서 로드 호출함 ② `mi-dd-*` 컨테이너 존재/`.open` 클래스 확인 ③ `MATCH.tree[TYPE]`에 해당 TYPE 키 존재 여부(`miType()` 폴백 Driver).
