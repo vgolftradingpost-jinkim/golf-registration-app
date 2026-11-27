@@ -85,6 +85,8 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
+## 진행 중 (v25, 2026-11-27) — 음성 입력 전환 **Phase 1(PoC)**: 테스트 전용 `app/voice-test.html` 추가(앱 화면·`sw.js` ASSETS 미연결, 앱 코드 무변경). 구조 확정: Type 직접 선택 → 한 문장 음성 → Claude 해석 → DB 검증 → 확인 화면에서 틀린 필드만 단계별 재입력. 계획·진행 기록: `docs/improve-plan_voice-input_20261127.md`
+
 ## 현재 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
 
 ## 이전 상태 (v23, 2026-11-27) — Single Iron 타입 도입: 매칭 데이터 Etc 재분류 + 앱 로직 + 폰 저장 데이터 일괄 변환 (아래 v23 변경 참조)
@@ -428,6 +430,9 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
+- **(v25) 마이크(음성 인식)는 HTTPS에서만 동작** — 라이브 URL(github.io)은 OK, `start_server.bat`의 `http://[IP]:8080`에서는 막힌다. 음성 기능 테스트는 라이브 URL로.
+- **(v25) 음성 매칭은 철자가 아니라 발음 기준으로 정규화할 것** — v13 실패 원인: `sim two max`↔`SIM2 MAX`를 철자 거리로 비교(0.47), `g four thirty`→후보 없음. 숫자 단어→숫자, 한 글자씩 읽은 알파벳 결합, 공백·기호 무시, `+`≡`plus` (`voice-test.html` `spokenTokens()`/`nameKey()`).
+- **(v25) DB 모델·샤프트 표기 변형은 대소문자 외에 공백·기호로도 갈라져 있다**(`STEALTH PLUS+`/`Stealth PLUS`/`STEALTH PLUS +`, `P790`/`P 790`, `ULT240J`/`ULT 240J`). 공백·기호 무시 키로 묶으면 대표 표기는 최다 표기(`Stealth PLUS`). 모델별 샤프트(`byModel`)를 찾을 때도 **변형 키 전부를 합산**해야 누락이 없다(PoC 검증 중 발견).
 - **(v23) TYPE을 추가·변경할 때 고칠 곳**: ① `app/rules.js` `RULES.types`(+필요시 `typeNormalize`) ② `build_match_tree.py` `TYPE_NORMALIZE`·`VALID_TYPES` ③ `data/incoming/_template.xlsx` 드롭다운·`README.txt` ④ `docs/data_analysis.md` ⑤ `ai.js` club_type 설명. 앱 화면 3곳(촬영/편집/수정 모달)은 ①만 고치면 따라옴.
 - **(v23) 인라인 `<script defer>`의 `defer`는 무시된다** — 인라인 스크립트는 외부 `rules.js` 등보다 **먼저** 실행됨. 최상위 코드에서 `RULES`를 참조하면 ReferenceError. RULES가 필요한 초기화는 함수 안이나 `DOMContentLoaded`(외부 defer 스크립트 실행 후 발생)에서.
 - **(v23) TITLE 세그먼트에서 웨지 번호 판정은 두 글자(PW/AW/SW/GW/LW)만** — 단독 `S`/`A`는 flex 세그먼트. 저장 데이터 변환 첫 구현에서 flex `S`를 SW로 오인한 버그가 있었음(단위 테스트로 발견). `normalizeIronNumber()`는 단독 P/A/S/G를 웨지로 받지만 이는 **번호 입력값 전용**.

@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Voice PoC — Golf Club Register</title>
+<!--
+  voice-test.html — 음성 입력 PoC (v25 Phase 1)
+  · 앱(index.html)과 별개 테스트 페이지. 앱 화면 어디에도 연결하지 않음, sw.js ASSETS 미포함
+  · 구조: Type 선택 → 한 문장 음성(N-best) → Claude 해석 → DB 검증 → 확인 화면(틀린 필드만 단계별 재입력)
+  · 재사용: rules.js(RULES, normalizeIronNumber), match.js(MATCH, 후보 함수, levenshtein)
+  · API 키/모델: 앱과 같은 localStorage 키(claude_api_key, claude_model) 사용
+  · 로그: localStorage voice_poc_log → [결과 복사]
+  계획서: docs/improve-plan_voice-input_20261127.md
+-->
+<style>
+:root{--primary:#1f6f4a;--primary-l:#e8f4ee;--bg:#f2f3f5;--card:#fff;--text:#1d2329;--light:#6b7480;--border:#dfe2e6;
+  --ok:#1f8a4c;--ok-bg:#e6f6ec;--warn:#b7791f;--warn-bg:#fff6e0;--err:#c0392b;--empty-bg:#f3f4f6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);font-size:15px;padding-bottom:40px}
+.top{background:#fff;border-bottom:1px solid var(--border);padding:12px 16px;position:sticky;top:0;z-index:5}
+.top h1{font-size:17px;color:var(--primary)}
+.top p{font-size:11px;color:var(--light);margin-top:2px}
+.card{background:var(--card);border-radius:14px;margin:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-title{font-weight:700;font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card-title small{font-weight:400;color:var(--light);font-size:11px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=password],textarea{width:100%;font-size:15px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;font-family:inherit}
+textarea{min-height:70px;resize:vertical}
+.btn{border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+.btn:disabled{opacity:.4}
+.btn.outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.ghost{background:#f1f2f4;color:var(--text)}
+.btn.sm{padding:7px 10px;font-size:12px;border-radius:8px}
+.btn.full{width:100%}
+.seg{display:flex;border:1.5px solid var(--primary);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:none;background:#fff;color:var(--primary);padding:8px 10px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--primary);color:#fff}
+.mic{width:96px;height:96px;border-radius:50%;border:none;background:var(--primary);color:#fff;font-size:40px;display:block;margin:6px auto 4px;box-shadow:0 4px 14px rgba(31,111,74,.35)}
+.mic.on{background:#c0392b;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.5)}70%{box-shadow:0 0 0 18px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
+.mic-hint{text-align:center;font-size:12px;color:var(--light);margin-bottom:10px}
+.interim{min-height:22px;font-size:14px;color:var(--light);font-style:italic;margin-bottom:8px;text-align:center}
+.alts{font-size:12px;color:var(--light);margin:6px 0 10px;padding-left:18px}
+.alts li{margin:2px 0}
+.note{font-size:12px;color:var(--light);margin-top:6px;line-height:1.5}
+.banner{margin:12px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5}
+.banner.err{background:#fdecea;color:var(--err)}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.field{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.field.ok{border-color:#9fd8b6;background:var(--ok-bg)}
+.field.check{border-color:#f0cf87;background:var(--warn-bg)}
+.field.empty{background:var(--empty-bg)}
+.f-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.f-label{font-size:12px;font-weight:700;color:var(--light);text-transform:uppercase;letter-spacing:.4px}
+.f-badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#fff;border:1px solid var(--border)}
+.ok .f-badge{color:var(--ok);border-color:#9fd8b6}
+.check .f-badge{color:var(--warn);border-color:#f0cf87}
+.f-input{font-size:16px;font-weight:600;padding:8px 10px}
+.f-heard{font-size:11px;color:var(--light);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--border);background:#fff;border-radius:16px;padding:6px 10px;font-size:13px;cursor:pointer}
+.chip small{color:var(--light);font-size:10px;margin-left:4px}
+.f-actions{display:flex;gap:6px;margin-top:4px}
+.f-actions .btn{flex:1}
+.f-actions .btn.listening{background:#c0392b;color:#fff;border-color:#c0392b}
+.toggle-row{display:flex;gap:8px;margin-bottom:10px}
+.toggle-row .seg{flex:1}
+.loading{display:none;text-align:center;padding:14px;color:var(--primary);font-weight:600}
+.loading.show{display:block}
+.log-count{font-size:13px;color:var(--light)}
+details summary{cursor:pointer;font-weight:700;font-size:14px}
+.samples{font-size:13px;line-height:1.7;margin-top:8px;padding-left:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;max-width:90%;z-index:20}
+.toast.show{opacity:.92}
+.hidden{display:none !important}
+#copy-fallback{font-family:monospace;font-size:11px;min-height:140px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>🎤 Voice PoC</h1>
+  <p>음성 입력 테스트 전용 페이지 — 앱 데이터에는 저장되지 않습니다</p>
+</div>
+
+<div class="banner err hidden" id="sr-unsupported">이 브라우저는 음성 인식(Web Speech)을 지원하지 않습니다. Android Chrome에서 열어 주세요.</div>
+<div class="banner warn hidden" id="insecure">보안 연결(HTTPS)이 아니라 마이크가 막힙니다. 라이브 URL(github.io)에서 열어 주세요.</div>
+
+<!-- 설정 -->
+<div class="card">
+  <div class="card-title">설정 <small>(테스트 조건)</small></div>
+  <div class="toggle-row">
+    <div class="seg" id="lang-seg">
+      <button type="button" data-lang="en-US" onclick="setLang('en-US')">English</button>
+      <button type="button" data-lang="ko-KR" onclick="setLang('ko-KR')">한국어</button>
+    </div>
+  </div>
+  <label class="row" style="font-size:13px;gap:6px">
+    <input type="checkbox" id="opt-phrases" onchange="savePrefs()"> 후보 목록으로 인식 보정(phrases, 실험 기능)
+  </label>
+  <div class="note" id="phrases-status"></div>
+  <div class="note" id="api-status"></div>
+  <div class="row hidden" id="api-key-row" style="margin-top:8px">
+    <input type="password" id="api-key-input" placeholder="sk-ant-api03-... (앱과 같은 키)">
+    <button class="btn sm" onclick="saveKey()">저장</button>
+  </div>
+</div>
+
+<!-- 1. Type -->
+<div class="card">
+  <div class="card-title">① Club Type <small>(먼저 선택)</small></div>
+  <select id="type" onchange="onTypeChange()">
+    <option value="">-- Select Type --</option>
+  </select>
+</div>
+
+<!-- 2. 한 문장 -->
+<div class="card" id="speak-card">
+  <div class="card-title">② 한 문장으로 말하기 <small>브랜드 · 모델 · 샤프트 · 플렉스 · 도수</small></div>
+  <button class="mic" id="mic" onclick="toggleMain()" disabled>🎤</button>
+  <div class="mic-hint" id="mic-hint">Type을 먼저 선택하세요</div>
+  <div class="interim" id="interim"></div>
+  <textarea id="transcript" placeholder="인식된 문장이 여기에 표시됩니다. 틀린 부분은 직접 고쳐도 됩니다." oninput="VT.edited=true"></textarea>
+  <ol class="alts" id="alts"></ol>
+  <div class="row" style="margin-top:4px">
+    <button class="btn ghost sm" onclick="startMain(false)">다시 말하기</button>
+    <button class="btn ghost sm" onclick="startMain(true)">이어 말하기</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn" style="flex:2" id="btn-parse" onclick="runParse()">Claude로 해석 →</button>
+    <button class="btn outline" style="flex:1" onclick="openStepMode()">단계별 입력</button>
+  </div>
+  <div class="loading" id="loading">Claude가 해석하는 중…</div>
+</div>
+
+<!-- 3. 확인 화면 -->
+<div class="card hidden" id="confirm-card">
+  <div class="card-title">③ 확인 <small>초록=DB 일치 · 노랑=확인 필요 · 회색=못 들음</small></div>
+  <div id="fields"></div>
+  <div class="toggle-row">
+    <div class="seg" id="gender-seg">
+      <button type="button" data-v="Men" onclick="setToggle('gender','Men')">Men</button>
+      <button type="button" data-v="Women" onclick="setToggle('gender','Women')">Women</button>
+    </div>
+    <div class="seg" id="handed-seg">
+      <button type="button" data-v="Right" onclick="setToggle('handed','Right')">Right</button>
+      <button type="button" data-v="Left" onclick="setToggle('handed','Left')">Left</button>
+    </div>
+  </div>
+  <div class="note" id="extra-info"></div>
+  <button class="btn full" style="margin-top:10px" onclick="confirmClub()">✅ 확정하고 기록 → 다음 클럽</button>
+</div>
+
+<!-- 로그 -->
+<div class="card">
+  <div class="card-title">테스트 기록</div>
+  <div class="log-count" id="log-count"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn" style="flex:1" onclick="copyLog()">결과 복사</button>
+    <button class="btn ghost" style="flex:1" id="btn-clear" onclick="clearLog()">기록 지우기</button>
+  </div>
+  <textarea id="copy-fallback" class="hidden" readonly></textarea>
+  <div class="note">테스트가 끝나면 [결과 복사] 후 대화창에 붙여 주세요.</div>
+</div>
+
+<!-- 샘플 -->
+<div class="card">
+  <details>
+    <summary>샘플 문장 (실제 클럽으로 말해도 됩니다)</summary>
+    <ol class="samples">
+      <li>TaylorMade Stealth Plus driver, ten point five, Ventus Red six, stiff</li>
+      <li>Callaway Paradym Ai Smoke Max, nine degrees, Tensei Blue, regular</li>
+      <li>PING G430 Max, ten point five, Alta CB Black, senior</li>
+      <li>Titleist TSR3, nine degrees, HZRDUS Smoke, extra stiff, lefty</li>
+      <li>XXIO 12 ladies driver, eleven point five</li>
+      <li>TaylorMade SIM2 Max three wood, fifteen degrees, Ventus Blue, stiff</li>
+      <li>Mizuno JPX 923 Hot Metal iron set, four to P, Modus three Tour 105, stiff</li>
+      <li>Titleist Vokey SM9 wedge, fifty-two degrees</li>
+      <li>Scotty Cameron Newport 2 putter, thirty-four inch</li>
+      <li>테일러메이드 스텔스 드라이버 10.5도 텐세이 레드 레귤러</li>
+      <li>젝시오 12 여성용 드라이버 11.5도</li>
+      <li>핑 G425 하이브리드 4번 22도 알타 CB 스티프</li>
+    </ol>
+  </details>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="rules.js"></script>
+<script src="match.js"></script>
+<script>
+/* ================================================================
+   상태
+   ================================================================ */
+const STATE = { entries: (() => { try { return JSON.parse(localStorage.getItem('golf_entries') || '[]'); } catch (e) { return []; } })() };
+const LOG_KEY = 'voice_poc_log';
+const VT = {
+  type: '', lang: 'en-US',
+  alts: [], edited: false,          // 한 문장 N-best / 입력칸 수정 여부
+  rec: null, listening: false, appendBase: [],
+  fieldRec: null, fieldListening: null,
+  fields: {},                        // { brand:{value,status,source,heard,cands:[]} ... }
+  gender: 'Men', handed: 'Right', extra: {},
+  record: null,                      // 현재 클럽 로그
+};
+const FIELD_DEFS = [
+  { k: 'brand',  label: 'Brand' },
+  { k: 'model',  label: 'Model' },
+  { k: 'shaft',  label: 'Shaft' },
+  { k: 'flex',   label: 'Flex' },
+  { k: 'loft',   label: 'Loft (도수)' },
+  { k: 'number', label: 'Club No.' },
+];
+const NUMBER_TYPES = ['Wood', 'Hybrid', 'Single Iron', 'Wedge'];
+const FLEX_CODES = ['R', 'S', 'R(S)', 'X', 'L', 'A', 'Uni'];
+
+/* ================================================================
+   공용
+   ================================================================ */
+function $(id) { return document.getElementById(id); }
+function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+function getApiKey() { return localStorage.getItem('claude_api_key') || ''; }
+function getModel() { return localStorage.getItem('claude_model') || 'claude-sonnet-4-6'; }
+function SRClass() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function phrasesSupported() {
+  const SR = SRClass();
+  return !!(SR && typeof window.SpeechRecognitionPhrase === 'function' && ('phrases' in SR.prototype));
+}
+
+/* ================================================================
+   발음 정규화 — 음성 받아쓰기 결과를 DB 표기와 비교 가능한 키로
+   · 숫자 단어 → 숫자 ("four thirty" → 430, "twenty five" → 25, "ten point five" → 10.5)
+   · 한 글자씩 읽은 알파벳 결합 ("t s three" → ts3), 공백·기호 무시, "+" ≡ "plus"
+   ================================================================ */
+const NUMW = { zero:0, oh:0, one:1, two:2, to:2, too:2, three:3, four:4, for:4, five:5, six:6, seven:7, eight:8, nine:9,
+  ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19,
+  twenty:20, thirty:30, forty:40, fourty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+const LETTERW = { ex:'x', eks:'x', eye:'i', bee:'b', cee:'c', see:'c', dee:'d', gee:'g', jay:'j', kay:'k', el:'l', em:'m', en:'n',
+  pee:'p', pea:'p', cue:'q', ar:'r', are:'r', ess:'s', tee:'t', tea:'t', vee:'v', zee:'z', zed:'z', oh:'o' };
+const NOISE_WORDS = new Set(['driver','drivers','wood','woods','fairway','hybrid','hybrids','utility','rescue','iron','irons','set','wedge','wedges','putter',
+  'degree','degrees','loft','shaft','flex','the','a','an','uh','um','드라이버','우드','유틸','하이브리드','아이언','세트','웨지','퍼터','샤프트','도']);
+
+function spokenTokens(s, { letters = false, dropNoise = false } = {}) {
+  const raw = String(s || '').toLowerCase()
+    .replace(/\+/g, ' plus ')
+    .replace(/(\d)\s*(도|°)/g, '$1 ')
+    .replace(/[^a-z0-9.가-힣\s]/g, ' ');
+  let toks = raw.split(/\s+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+  toks = toks.map(w => (letters && w in LETTERW) ? LETTERW[w] : (w in NUMW ? String(NUMW[w]) : w));
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i], p = out[out.length - 1];
+    const isNum = x => /^\d+$/.test(x || '');
+    if (w === 'point' && isNum(p) && isNum(toks[i + 1])) { out[out.length - 1] = p + '.' + toks[i + 1]; i++; continue; }
+    if (w === 'and' && toks[i + 1] === 'a' && toks[i + 2] === 'half' && isNum(p)) { out[out.length - 1] = p + '.5'; i += 2; continue; }
+    if (isNum(w) && isNum(p)) {
+      const wn = +w;
+      if (p.length >= 2 && p !== '10' && p.endsWith('0') && wn < 10) out[out.length - 1] = p.slice(0, -1) + w; // twenty five→25, four thirty five→435
+      else out[out.length - 1] = p + w;                                                                      // four thirty→430, seven ninety→790
+      continue;
+    }
+    if (dropNoise && NOISE_WORDS.has(w)) continue;
+    out.push(w);
+  }
+  return out;
+}
+function nameKey(s) {
+  return String(s || '').toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9가-힣]/g, '').replace(/(plus)+/g, 'plus');
+}
+function spokenKeys(s) {
+  const a = nameKey(spokenTokens(s, { dropNoise: true }).join(''));
+  const b = nameKey(spokenTokens(s, { dropNoise: true, letters: true }).join(''));
+  return a === b ? [a] : [a, b];
+}
+function scoreKey(q, c) {
+  if (!q || !c) return 0;
+  if (q === c) return 1;
+  if (c.length >= 3 && q.includes(c)) return 0.82 + 0.15 * (c.length / q.length);
+  if (q.length >= 2 && c.startsWith(q)) return 0.8 + 0.15 * (q.length / c.length);
+  const d = levenshtein(q, c);
+  return Math.max(0, 1 - d / Math.max(q.length, c.length)) * 0.9;
+}
+
+/* 후보 목록을 표기 변형(대소문자·공백·기호)으로 묶음 — 빈도순 첫 표기가 대표 */
+function groupCands(list) {
+  const seen = new Map();
+  for (const item of list) {
+    const v = typeof item === 'string' ? item : item.value;
+    const k = nameKey(v);
+    if (!k || seen.has(k)) continue;
+    seen.set(k, typeof item === 'string' ? { value: v, tier: '' } : item);
+  }
+  return [...seen.entries()].map(([key, it]) => ({ key, value: it.value, tier: it.tier || '' }));
+}
+
+/* ================================================================
+   필드별 후보 (단계별 방식 — 앞 필드 결과로 좁힘)
+   ================================================================ */
+function brandCands() { return groupCands(getBrandCandidates(VT.type)); }
+function modelCands() {
+  const b = (VT.fields.brand || {}).value;
+  const brandOk = b && getBrandCandidates(VT.type).includes(b);
+  return groupCands(brandOk ? getModelCandidates(VT.type, b) : getAllModelCandidates(VT.type));
+}
+function shaftCands() {
+  const sh = MATCH.shaft || { byModel: {}, byBrand: {} };
+  const b = (VT.fields.brand || {}).value, m = (VT.fields.model || {}).value;
+  const fromMap = (obj, tier) => obj ? Object.keys(obj).sort((x, y) => obj[y] - obj[x]).map(v => ({ value: v, tier })) : [];
+  // 모델 표기 변형(STEALTH PLUS+ / Stealth PLUS / STEALTH PLUS +)의 샤프트를 모두 합산
+  const mk = nameKey(m), merged = {};
+  if (b && mk) {
+    for (const key in sh.byModel) {
+      const i = key.indexOf('||');
+      if (key.slice(0, i) !== b || nameKey(key.slice(i + 2)) !== mk) continue;
+      const inner = sh.byModel[key];
+      for (const s in inner) merged[s] = (merged[s] || 0) + inner[s];
+    }
+  }
+  return groupCands([
+    ...fromMap(merged, 'model'),
+    ...fromMap(sh.byBrand[b], 'brand'),
+    ...getAllShaftCandidates().map(v => ({ value: v, tier: 'all' })),
+  ]);
+}
+function candsFor(field) {
+  if (field === 'brand') return brandCands();
+  if (field === 'model') return modelCands();
+  if (field === 'shaft') return shaftCands();
+  return [];
+}
+const TIER_BONUS = { model: 0.06, brand: 0.03, all: 0, '': 0 };
+const TIER_LABEL = { model: '이 모델', brand: '이 브랜드', all: '전체' };
+
+/* 이름 필드 매칭 — 받아쓴 후보 전부 × 정규화 키 2종 × DB 후보, 최고점 */
+function rankNames(field, texts, limit = 3) {
+  const cands = candsFor(field);
+  const qs = [];
+  texts.forEach(t => spokenKeys(t).forEach(k => k && qs.push(k)));
+  if (!qs.length) return [];
+  const scored = cands.map(c => {
+    let best = 0;
+    for (const q of qs) best = Math.max(best, scoreKey(q, c.key));
+    return { value: c.value, tier: c.tier, score: Math.min(1, best + (best > 0.5 ? TIER_BONUS[c.tier] || 0 : 0)) };
+  }).filter(x => x.score >= 0.45);
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit);
+}
+
+/* 플렉스 — 고정 7개, 발음 사전 */
+const FLEX_SPOKEN = [
+  ['R(S)', ['stiff regular', 'regular stiff', 'sr', 's r', 'firm', '스티프 레귤러', '레귤러 스티프', '에스알']],
+  ['X',    ['extra stiff', 'x stiff', 'tour x', 'x', 'ex', '엑스트라', '엑스']],
+  ['S',    ['stiff', 'stif', 's', 'ess', '스티프', '스팁', '에스']],
+  ['R',    ['regular', 'reg', 'r', 'are', '레귤러', '알']],
+  ['L',    ['ladies', 'lady', 'l', '레이디스', '레이디', '여성']],
+  ['A',    ['senior', 'seniors', 'a', 'amateur', '시니어', '에이']],
+  ['Uni',  ['uniflex', 'uni', '유니']],
+];
+function parseFlex(texts) {
+  for (const t of texts) {
+    const s = ' ' + String(t || '').toLowerCase().replace(/[^a-z가-힣()\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    for (const [code, words] of FLEX_SPOKEN) {
+      for (const w of words) if (s.includes(' ' + w + ' ')) return code;
+    }
+    const m = String(t || '').toUpperCase().match(/\b(R\(S\)|R|S|X|L|A|UNI)\b/);
+    if (m) return m[1] === 'UNI' ? 'Uni' : m[1];
+  }
+  return '';
+}
+/* 도수 — 첫 숫자(5~80) */
+function parseLoft(texts) {
+  for (const t of texts) {
+    for (const tok of spokenTokens(t)) {
+      if (/^\d+(\.\d)?$/.test(tok)) { const n = parseFloat(tok); if (n >= 5 && n <= 80) return String(n); }
+    }
+  }
+  return '';
+}
+/* ---- 문장 전체에서 로컬로 추정 (Claude 없을 때 폴백 + Claude 모드에서도 비교용으로 기록) ---- */
+function parseFlexSentence(texts) {
+  for (const t of texts) {
+    const s = ' ' + String(t || '').toLowerCase().replace(/[^a-z가-힣\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    for (const [code, words] of FLEX_SPOKEN) {
+      for (const w of words) {
+        if (/^[a-z ]+$/.test(w) && w.replace(/ /g, '').length <= 2) continue; // 문장에서는 한두 글자 영문(s, a, sr…) 제외 — 오탐 방지
+        if (w === 'are' || w === 'ess') continue;
+        if (s.includes(' ' + w + ' ')) return code;
+      }
+    }
+  }
+  return '';
+}
+function parseLoftSentence(texts) {
+  for (const t of texts) {
+    const ko = String(t || '').match(/(\d{1,2}(?:\.\d)?)\s*(도|°)/);
+    if (ko) return String(parseFloat(ko[1]));
+    const toks = spokenTokens(t);
+    for (let i = 0; i < toks.length; i++) {
+      const n = parseFloat(toks[i]);
+      if (/^\d{1,2}\.\d$/.test(toks[i]) && n >= 5 && n <= 80) return String(n);
+      if (/^\d{1,2}$/.test(toks[i]) && /^degrees?$/.test(toks[i + 1] || '') && n >= 5 && n <= 80) return String(n);
+    }
+  }
+  return '';
+}
+function localGuess(texts) {
+  const keys = [];
+  texts.forEach(t => spokenKeys(t).forEach(k => k && keys.push(k)));
+  const longestIn = (cands) => {
+    let best = null;
+    for (const c of cands) {
+      if (c.key.length < 3) continue;
+      if (keys.some(k => k.includes(c.key)) && (!best || c.key.length > best.key.length)) best = c;
+    }
+    return best;
+  };
+  const saved = VT.fields;
+  VT.fields = {};
+  const b = longestIn(brandCands()); if (b) VT.fields.brand = { value: b.value };
+  const m = longestIn(modelCands()); if (m) VT.fields.model = { value: m.value };
+  const s = longestIn(shaftCands());
+  VT.fields = saved;
+  return { brand: b ? b.value : '', model: m ? m.value : '', shaft: s ? s.value : '',
+    flex: parseFlexSentence(texts), loft: parseLoftSentence(texts) };
+}
+
+/* 클럽 번호 — Wood 3W / Hybrid 4H / Single Iron #7 / Wedge PW·52 */
+function normalizeNumber(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  if (VT.type === 'Wood' || VT.type === 'Hybrid') {
+    const m = s.match(/\d{1,2}/); if (!m) return '';
+    return m[0] + (VT.type === 'Wood' ? 'W' : 'H');
+  }
+  if (VT.type === 'Wedge' && /^\d{2}(\.\d)?$/.test(s)) return s; // 52 같은 로프트형 웨지 번호
+  return (typeof normalizeIronNumber === 'function' ? normalizeIronNumber(s) : '') || '';
+}
+function parseNumber(texts) {
+  for (const t of texts) {
+    const toks = spokenTokens(t, { letters: true });
+    for (const tok of toks) {
+      if (/^(pw|aw|sw|gw|lw|p|a|s|g)$/.test(tok) && (VT.type === 'Single Iron' || VT.type === 'Wedge')) { const n = normalizeNumber(tok); if (n) return n; }
+      if (/^\d{1,2}$/.test(tok)) { const n = normalizeNumber(tok); if (n) return n; }
+    }
+  }
+  return '';
+}
+
+/* ================================================================
+   음성 인식 (Web Speech)
+   ================================================================ */
+function makeRec(continuous, phraseList) {
+  const SR = SRClass();
+  const r = new SR();
+  r.lang = VT.lang;
+  r.interimResults = true;
+  r.maxAlternatives = 5;
+  r.continuous = continuous;
+  r._phrasesUsed = false;
+  if ($('opt-phrases').checked && phrasesSupported() && phraseList && phraseList.length) {
+    try {
+      r.phrases = phraseList.slice(0, 300).map(p => new window.SpeechRecognitionPhrase(p, 3.0));
+      r._phrasesUsed = true;
+    } catch (e) { console.warn('phrases 설정 실패', e); }
+  }
+  return r;
+}
+/* 결과 → N-best 문장 (세그먼트별 k번째 대안을 이어붙임) */
+function collectAlts(results, fromIdx = 0) {
+  const segs = [];
+  for (let i = fromIdx; i < results.length; i++) {
+    const res = results[i]; const a = [];
+    for (let k = 0; k < res.length; k++) a.push({ t: res[k].transcript.trim(), c: res[k].confidence });
+    segs.push(a);
+  }
+  const out = [];
+  for (let k = 0; k < 5; k++) {
+    const s = segs.map(seg => (seg[k] || seg[0] || { t: '' }).t).join(' ').replace(/\s+/g, ' ').trim();
+    if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+function srErrorMsg(e) {
+  return ({ 'not-allowed': '마이크 권한이 거부됐습니다. 주소창 자물쇠 → 마이크 허용', 'service-not-allowed': '마이크 사용이 허용되지 않았습니다',
+    'no-speech': '말소리가 들리지 않았어요. 다시 시도해 주세요', 'network': '음성 인식 서버 연결 실패 — 인터넷 확인', 'audio-capture': '마이크를 찾을 수 없습니다',
+    'language-not-supported': '이 언어는 지원되지 않습니다', 'phrases-not-supported': '후보 보정(phrases)을 지원하지 않습니다 — 끄고 다시 시도' })[e] || ('음성 인식 오류: ' + e);
+}
+
+/* ---- 메인: 한 문장 ---- */
+function toggleMain() { VT.listening ? stopMain() : startMain(false); }
+function startMain(append) {
+  if (!VT.type) { toast('Type을 먼저 선택하세요'); return; }
+  if (!SRClass()) { toast('음성 인식 미지원 브라우저'); return; }
+  if (VT.listening) stopMain();
+  stopField();
+  VT.appendBase = append ? VT.alts.slice() : [];
+  if (!append) { VT.alts = []; VT.edited = false; $('transcript').value = ''; $('alts').innerHTML = ''; }
+  if (!VT.record || !append) newRecord();
+  // 한 문장 모드 바이어스 후보: 그 Type의 브랜드 + 모델 상위
+  const bias = [...brandCands().map(c => c.value), ...groupCands(getAllModelCandidates(VT.type)).slice(0, 200).map(c => c.value)];
+  const r = makeRec(true, bias);
+  VT.rec = r;
+  VT.record.phrasesUsed = r._phrasesUsed;
+  r.onresult = (ev) => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) if (!ev.results[i].isFinal) interim += ev.results[i][0].transcript;
+    $('interim').textContent = interim;
+    const finals = [];
+    for (let i = 0; i < ev.results.length; i++) if (ev.results[i].isFinal) finals.push(ev.results[i]);
+    if (finals.length) {
+      const base = VT.appendBase[0] || '';
+      VT.alts = collectAlts(finals).map(s => (base + ' ' + s).trim());
+      renderAlts();
+    }
+  };
+  r.onerror = (ev) => {
+    VT.record.errors.push('main:' + ev.error);
+    if (r._phrasesUsed && ev.error !== 'no-speech' && ev.error !== 'not-allowed') {
+      VT.record.phrasesError = ev.error;
+      $('opt-phrases').checked = false; savePrefs();
+      toast('phrases 사용 중 오류(' + ev.error + ') — 끄고 다시 시도하세요');
+    } else toast(srErrorMsg(ev.error));
+  };
+  r.onend = () => { VT.listening = false; VT.rec = null; $('interim').textContent = ''; renderMic(); };
+  try { r.start(); VT.listening = true; VT.record.t0 = VT.record.t0 || Date.now(); } catch (e) { toast('음성 시작 실패: ' + e.message); }
+  renderMic();
+}
+function stopMain() { if (VT.rec) { try { VT.rec.stop(); } catch (e) {} } }
+function renderMic() {
+  $('mic').classList.toggle('on', VT.listening);
+  $('mic').disabled = !VT.type;
+  $('mic-hint').textContent = !VT.type ? 'Type을 먼저 선택하세요' : (VT.listening ? '듣는 중… 다 말했으면 다시 누르세요' : '눌러서 말하기');
+}
+function renderAlts() {
+  $('transcript').value = VT.alts[0] || '';
+  VT.edited = false;
+  $('alts').innerHTML = VT.alts.slice(1).map(a => '<li>' + escHtml(a) + '</li>').join('');
+}
+
+/* ================================================================
+   Claude 해석 (텍스트만)
+   ================================================================ */
+function candidateListText() {
+  const lines = [];
+  for (const b of getBrandCandidates(VT.type)) {
+    const models = groupCands(getModelCandidates(VT.type, b)).map(c => c.value);
+    if (models.length) lines.push(b + ': ' + models.join(' | '));
+  }
+  return lines.join('\n');
+}
+function buildParsePrompt(texts) {
+  const numHint = NUMBER_TYPES.includes(VT.type)
+    ? `- club_number: ${VT.type === 'Wood' ? '"3W","5W"…' : VT.type === 'Hybrid' ? '"3H","4H"…' : VT.type === 'Single Iron' ? '"7","4","P"…' : '"PW","SW","52"…'} when spoken.`
+    : '- club_number: null.';
+  return `You convert a spoken golf club description into structured fields.
+The text comes from phone speech-to-text and may be misrecognized. It may be English or Korean (Korean words are often phonetic spellings of English brand/model names).
+
+Club type (already confirmed by the user): ${VT.type}
+
+Speech recognition alternatives (best first):
+${texts.map((t, i) => (i + 1) + '. ' + t).join('\n')}
+
+Our sales database — brands and models for this club type (models separated by " | "). Use the EXACT spelling from this list when the spoken item matches it:
+${candidateListText()}
+
+Rules:
+- Fix misrecognition by sound and context, e.g. "venus red" → "Ventus Red", "ten say" → "TENSEI", "sim two max" → "SIM2 MAX", "g four thirty" → "G430", Korean "젝시오" → "XXIO", "테일러메이드" → "TaylorMade", "스텔스" → "Stealth".
+- brand / model: if it matches the list, return the exact list spelling with "in_db": true. If not in the list, return your best English spelling with "in_db": false. The model must belong to the returned brand.
+- Do not add anything that was not spoken. A field that was not spoken is null.
+- shaft: shaft brand + model as spoken (e.g. "Fujikura Ventus Red 6"), without flex.
+- flex: one of R, S, R(S), X, L, A, Uni (stiff=S, regular=R, stiff-regular/SR=R(S), extra stiff=X, ladies=L, senior=A).
+- loft: number only (e.g. 10.5).
+${numHint}
+- gender: "Women" only if ladies/women/여성 was spoken, otherwise null. handed: "Left" only if left/lefty/left-handed/왼손 was spoken, otherwise null.
+- price: number if a price was spoken, otherwise null. putter_length: number in inches if spoken, otherwise null.
+- confidence per field: "high" | "medium" | "low". heard: the exact words from the speech you used for that field.
+
+Return ONE JSON object only, no markdown:
+{"brand":{"value":"","in_db":true,"confidence":"","heard":""},"model":{"value":"","in_db":true,"confidence":"","heard":""},"shaft":{"value":"","confidence":"","heard":""},"flex":{"value":"","confidence":"","heard":""},"loft":{"value":null,"confidence":"","heard":""},"club_number":{"value":null,"confidence":"","heard":""},"gender":null,"handed":null,"price":null,"putter_length":null}`;
+}
+async function callClaude(prompt, maxTokens = 900) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'x-api-key': getApiKey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: getModel(), max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] }),
+    });
+    if (!resp.ok) { const err = await resp.json().catch(() => ({})); throw new Error((err.error && err.error.message) || ('API error ' + resp.status)); }
+    const data = await resp.json();
+    const text = (data.content && data.content[0] && data.content[0].text || '').trim();
+    const m = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const body = m ? m[1].trim() : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+    try { return { json: JSON.parse(body), usage: data.usage || null }; }
+    catch (e) { const er = new Error('Claude 응답 형식 오류'); er.raw = text; throw er; }
+  } finally { clearTimeout(timer); }
+}
+function currentTexts() {
+  const edited = $('transcript').value.trim();
+  if (!edited) return [];
+  if (VT.alts.length && edited === VT.alts[0]) return VT.alts.slice();
+  return [edited, ...VT.alts.filter(a => a !== edited)];
+}
+async function runParse() {
+  if (!VT.type) { toast('Type을 먼저 선택하세요'); return; }
+  stopMain();
+  const texts = currentTexts();
+  if (!texts.length) { toast('먼저 말하거나 문장을 입력하세요'); return; }
+  if (!VT.record) newRecord();
+  VT.record.alts = VT.alts.slice();
+  VT.record.text = texts[0];
+  VT.record.editedByHand = !!(VT.alts.length && texts[0] !== VT.alts[0]) || (!VT.alts.length);
+  VT.record.localGuess = localGuess(texts);   // 비교용 — Claude 없이 로컬만으로 맞힌 값
+  if (!getApiKey()) { toast('API 키가 없어 로컬 매칭 + 단계별 입력으로 진행합니다'); VT.record.mode = 'step(no-key)'; openConfirm(null, VT.record.localGuess); return; }
+  $('loading').classList.add('show'); $('btn-parse').disabled = true;
+  const t = Date.now();
+  try {
+    const { json, usage } = await callClaude(buildParsePrompt(texts));
+    VT.record.claude = { ms: Date.now() - t, result: json, usage };
+    VT.record.mode = 'claude';
+    openConfirm(json);
+  } catch (e) {
+    VT.record.claude = { ms: Date.now() - t, error: String(e.message || e), raw: e.raw || null };
+    VT.record.mode = 'step(claude-error)';
+    toast('Claude 해석 실패 — 로컬 매칭 + 단계별 입력으로 진행: ' + (e.name === 'AbortError' ? '응답 지연' : e.message));
+    openConfirm(null, VT.record.localGuess);
+  } finally { $('loading').classList.remove('show'); $('btn-parse').disabled = false; }
+}
+function openStepMode() {
+  if (!VT.type) { toast('Type을 먼저 선택하세요'); return; }
+  stopMain();
+  if (!VT.record) newRecord();
+  VT.record.alts = VT.alts.slice(); VT.record.text = $('transcript').value.trim();
+  VT.record.mode = 'step(manual)';
+  const texts = currentTexts();
+  VT.record.localGuess = texts.length ? localGuess(texts) : null;
+  openConfirm(null, VT.record.localGuess);
+}
+
+/* ================================================================
+   DB 검증 → 확인 화면
+   ================================================================ */
+function fval(o) { return (o && typeof o === 'object') ? o.value : o; }
+function verifyName(field, value, inDbClaim) {
+  if (!value) return { value: '', status: 'empty', source: '', cands: [] };
+  const cands = candsFor(field);
+  const k = nameKey(value);
+  const exact = cands.find(c => c.key === k);
+  if (exact) return { value: exact.value, status: 'ok', source: field === 'shaft' ? ('DB · ' + (TIER_LABEL[exact.tier] || '')) : 'DB 일치', cands: rankNames(field, [value]) };
+  const ranked = rankNames(field, [value]);
+  if (field === 'shaft' && ranked[0] && ranked[0].tier === 'model' && ranked[0].score >= 0.8)
+    return { value: ranked[0].value, status: 'ok', source: 'DB · 이 모델 (Claude: ' + value + ')', cands: ranked };
+  if (field !== 'shaft' && ranked[0] && ranked[0].score >= 0.95)
+    return { value: ranked[0].value, status: 'ok', source: 'DB 일치(표기 보정)', cands: ranked };
+  return { value, status: 'check', source: inDbClaim === false ? 'DB에 없음 (신모델?)' : 'DB와 불일치 — 확인', cands: ranked };
+}
+function openConfirm(parsed, guess) {
+  VT.fields = {}; VT.extra = {};
+  VT.gender = 'Men'; VT.handed = 'Right';
+  if (parsed) {
+    const g = (k) => parsed[k] || {};
+    VT.fields.brand = Object.assign(verifyName('brand', fval(g('brand')), g('brand').in_db), { heard: g('brand').heard || '', conf: g('brand').confidence || '' });
+    VT.fields.model = Object.assign(verifyName('model', fval(g('model')), g('model').in_db), { heard: g('model').heard || '', conf: g('model').confidence || '' });
+    VT.fields.shaft = Object.assign(verifyName('shaft', fval(g('shaft'))), { heard: g('shaft').heard || '', conf: g('shaft').confidence || '' });
+    const fx = String(fval(g('flex')) || '').toUpperCase().replace('SR', 'R(S)').replace('UNI', 'Uni');
+    VT.fields.flex = FLEX_CODES.includes(fx) ? { value: fx, status: 'ok', source: '', heard: g('flex').heard || '' } : { value: '', status: 'empty', source: '' };
+    const lf = fval(g('loft'));
+    VT.fields.loft = (lf != null && lf !== '' && !isNaN(parseFloat(lf))) ? { value: String(parseFloat(lf)), status: 'ok', source: '', heard: g('loft').heard || '' } : { value: '', status: 'empty', source: '' };
+    const nb = normalizeNumber(fval(g('club_number')));
+    VT.fields.number = nb ? { value: nb, status: 'ok', source: '', heard: g('club_number').heard || '' } : { value: '', status: 'empty', source: '' };
+    if (parsed.gender === 'Women') VT.gender = 'Women';
+    if (parsed.handed === 'Left') VT.handed = 'Left';
+    if (parsed.price != null) VT.extra.price = parsed.price;
+    if (parsed.putter_length != null) VT.extra.putter_length = parsed.putter_length;
+  } else {
+    FIELD_DEFS.forEach(d => { VT.fields[d.k] = { value: '', status: 'empty', source: '' }; });
+    if (guess) {   // 로컬 추정 프리필 (브랜드 → 모델 → 샤프트 순서로 좁혀 검증)
+      ['brand', 'model', 'shaft'].forEach(k => { if (guess[k]) VT.fields[k] = Object.assign(verifyName(k, guess[k]), { source: '로컬 매칭' }); });
+      if (guess.flex) VT.fields.flex = { value: guess.flex, status: 'ok', source: '로컬' };
+      if (guess.loft) VT.fields.loft = { value: guess.loft, status: 'ok', source: '로컬' };
+    }
+  }
+  VT.record.initial = snapshot();
+  $('confirm-card').classList.remove('hidden');
+  renderFields();
+  $('confirm-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function snapshot() {
+  const o = {};
+  FIELD_DEFS.forEach(d => { const f = VT.fields[d.k] || {}; o[d.k] = { value: f.value || '', status: f.status || 'empty' }; });
+  o.gender = VT.gender; o.handed = VT.handed;
+  return o;
+}
+function visibleFields() {
+  return FIELD_DEFS.filter(d => {
+    if (d.k === 'number') return NUMBER_TYPES.includes(VT.type);
+    if (d.k === 'loft') return VT.type !== 'Putter' && VT.type !== 'Iron Set' && VT.type !== 'Full Set';
+    if (d.k === 'flex') return VT.type !== 'Putter';
+    return true;
+  });
+}
+function renderFields() {
+  const html = visibleFields().map(d => {
+    const f = VT.fields[d.k] || { value: '', status: 'empty' };
+    const badge = f.status === 'ok' ? ('✓ ' + (f.source || '확인됨')) : f.status === 'check' ? ('⚠ ' + (f.source || '확인 필요')) : '못 들음';
+    const chips = (f.cands || []).filter(c => c.value !== f.value).slice(0, 3)
+      .map(c => `<button type="button" class="chip" data-f="${d.k}" data-v="${escHtml(c.value)}">${escHtml(c.value)}<small>${c.tier ? TIER_LABEL[c.tier] + ' ' : ''}${Math.round(c.score * 100)}</small></button>`).join('');
+    const flexChips = d.k === 'flex' ? FLEX_CODES.filter(c => c !== f.value).map(c => `<button type="button" class="chip" data-f="flex" data-v="${c}">${c}</button>`).join('') : '';
+    const listening = VT.fieldListening === d.k;
+    return `<div class="field ${f.status}" id="field-${d.k}">
+      <div class="f-head"><span class="f-label">${d.label}</span><span class="f-badge">${escHtml(badge)}</span></div>
+      <input type="text" class="f-input" id="in-${d.k}" value="${escHtml(f.value)}" placeholder="—" data-f="${d.k}">
+      ${f.heard ? `<div class="f-heard">들은 말: "${escHtml(f.heard)}"</div>` : ''}
+      ${(chips || flexChips) ? `<div class="chips">${chips}${flexChips}</div>` : ''}
+      <div class="f-actions">
+        <button type="button" class="btn outline sm ${listening ? 'listening' : ''}" data-say="${d.k}">${listening ? '● 듣는 중… (누르면 중지)' : '🎤 이 필드만 다시 말하기'}</button>
+      </div>
+    </div>`;
+  }).join('');
+  $('fields').innerHTML = html;
+  $('fields').querySelectorAll('.chip').forEach(el => el.addEventListener('click', () => applyFieldValue(el.dataset.f, el.dataset.v, 'button')));
+  $('fields').querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => sayField(el.dataset.say)));
+  $('fields').querySelectorAll('.f-input').forEach(el => el.addEventListener('change', () => applyFieldValue(el.dataset.f, el.value.trim(), 'keyboard')));
+  renderToggles();
+  const ex = [];
+  if (VT.extra.price != null) ex.push('Price: ' + VT.extra.price);
+  if (VT.extra.putter_length != null) ex.push('Putter length: ' + VT.extra.putter_length + '"');
+  $('extra-info').textContent = ex.join(' · ');
+}
+function renderToggles() {
+  $('gender-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === VT.gender));
+  $('handed-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === VT.handed));
+}
+function setToggle(which, v) {
+  const before = VT[which];
+  VT[which] = v;
+  if (before !== v && VT.record) VT.record.corrections.push({ field: which, from: before, to: v, via: 'button' });
+  renderToggles();
+}
+/* 필드 값 교체 — 브랜드/모델이 바뀌면 하위 필드 후보 재계산 */
+function applyFieldValue(field, value, via, extraLog) {
+  const before = (VT.fields[field] || {}).value || '';
+  let f;
+  if (field === 'brand' || field === 'model' || field === 'shaft') {
+    f = value ? verifyName(field, value) : { value: '', status: 'empty', source: '', cands: [] };
+    if (via !== 'keyboard' && f.status === 'check' && value) f.source = 'DB에 없음 — 들은 그대로';
+  } else if (field === 'flex') {
+    const v = String(value || '').toUpperCase().replace('SR', 'R(S)').replace('UNI', 'Uni');
+    f = FLEX_CODES.includes(v) ? { value: v, status: 'ok', source: '' } : { value: value, status: value ? 'check' : 'empty', source: value ? '허용값 아님' : '' };
+  } else if (field === 'number') {
+    const v = normalizeNumber(value);
+    f = v ? { value: v, status: 'ok', source: '' } : { value: value, status: value ? 'check' : 'empty', source: value ? '번호 형식 확인' : '' };
+  } else {
+    const v = parseFloat(value);
+    f = !isNaN(v) ? { value: String(v), status: 'ok', source: '' } : { value: value, status: value ? 'check' : 'empty', source: '' };
+  }
+  if (extraLog && extraLog.cands) f.cands = extraLog.cands;
+  if (extraLog && extraLog.heard) f.heard = extraLog.heard;
+  VT.fields[field] = f;
+  if (field === 'brand' && VT.fields.model && VT.fields.model.value) VT.fields.model = Object.assign(verifyName('model', VT.fields.model.value), { heard: VT.fields.model.heard });
+  if ((field === 'brand' || field === 'model') && VT.fields.shaft && VT.fields.shaft.value) VT.fields.shaft = Object.assign(verifyName('shaft', VT.fields.shaft.value), { heard: VT.fields.shaft.heard });
+  if (VT.record && before !== f.value) VT.record.corrections.push(Object.assign({ field, from: before, to: f.value, via }, extraLog ? { alts: extraLog.alts, scores: extraLog.scores, path: extraLog.path } : {}));
+  renderFields();
+}
+
+/* ---- 필드 하나만 다시 말하기 (단계별 방식) ---- */
+function stopField() { if (VT.fieldRec) { try { VT.fieldRec.stop(); } catch (e) {} } }
+function sayField(field) {
+  if (VT.fieldListening === field) { stopField(); return; }
+  stopMain(); stopField();
+  if (!SRClass()) { toast('음성 인식 미지원 브라우저'); return; }
+  const bias = (field === 'brand' || field === 'model' || field === 'shaft') ? candsFor(field).map(c => c.value)
+    : field === 'flex' ? ['stiff', 'regular', 'senior', 'ladies', 'extra stiff', 'stiff regular'] : [];
+  const r = makeRec(false, bias);
+  VT.fieldRec = r; VT.fieldListening = field;
+  let alts = [];
+  r.onresult = (ev) => { const fin = []; for (let i = 0; i < ev.results.length; i++) if (ev.results[i].isFinal) fin.push(ev.results[i]); if (fin.length) alts = collectAlts(fin); };
+  r.onerror = (ev) => { if (VT.record) VT.record.errors.push('field:' + field + ':' + ev.error); toast(srErrorMsg(ev.error)); };
+  r.onend = async () => {
+    VT.fieldRec = null; VT.fieldListening = null;
+    renderFields();
+    if (alts.length) await resolveField(field, alts, r._phrasesUsed);
+  };
+  try { r.start(); } catch (e) { VT.fieldListening = null; toast('음성 시작 실패: ' + e.message); }
+  renderFields();
+}
+async function resolveField(field, alts, phrasesUsed) {
+  const log = { alts, phrasesUsed, path: 'local' };
+  if (field === 'flex') { const v = parseFlex(alts); return v ? applyFieldValue('flex', v, 'voice', log) : toast('플렉스를 못 알아들었어요: ' + alts[0]); }
+  if (field === 'loft') { const v = parseLoft(alts); return v ? applyFieldValue('loft', v, 'voice', log) : toast('숫자를 못 알아들었어요: ' + alts[0]); }
+  if (field === 'number') { const v = parseNumber(alts); return v ? applyFieldValue('number', v, 'voice', log) : toast('번호를 못 알아들었어요: ' + alts[0]); }
+  // 이름 필드: 로컬 매칭 → 확신 낮고 키가 있으면 Claude 보조
+  let ranked = rankNames(field, alts, 5);
+  log.scores = ranked.map(r => [r.value, +r.score.toFixed(2)]);
+  const top = ranked[0], second = ranked[1];
+  const confident = top && top.score >= 0.9 && (!second || top.score - second.score >= 0.05);
+  if (confident) return applyFieldValue(field, top.value, 'voice', Object.assign(log, { cands: ranked, heard: alts[0] }));
+  if (getApiKey() && (!top || top.score < 0.75)) {
+    try {
+      const t = Date.now();
+      const pick = await claudePickField(field, alts);
+      log.path = 'claude-assist'; log.claudeMs = Date.now() - t; log.claudePick = pick;
+      if (pick && pick.value) {
+        const v = verifyName(field, pick.value);
+        const rk = rankNames(field, [pick.value, ...alts], 3);
+        return applyFieldValue(field, v.value, 'voice', Object.assign(log, { cands: rk, heard: alts[0] }));
+      }
+    } catch (e) { log.claudeError = String(e.message || e); }
+  }
+  // 애매함: 1위로 채우되 노랑 + 후보 버튼
+  if (top) {
+    applyFieldValue(field, top.value, 'voice', Object.assign(log, { cands: ranked, heard: alts[0] }));
+    VT.fields[field].status = 'check'; VT.fields[field].source = '후보 중 확인 필요'; renderFields();
+  } else {
+    applyFieldValue(field, alts[0], 'voice', Object.assign(log, { cands: [], heard: alts[0] }));
+  }
+}
+async function claudePickField(field, alts) {
+  const list = candsFor(field).slice(0, field === 'shaft' ? 250 : 300).map(c => c.value);
+  const label = { brand: 'golf club brand', model: 'golf club model', shaft: 'golf shaft' }[field];
+  const prompt = `Phone speech-to-text heard a ${label} (may be misrecognized; may be Korean phonetic spelling of an English name).
+Club type: ${VT.type}${field !== 'brand' && VT.fields.brand && VT.fields.brand.value ? ', brand: ' + VT.fields.brand.value : ''}${field === 'shaft' && VT.fields.model && VT.fields.model.value ? ', model: ' + VT.fields.model.value : ''}
+Heard (alternatives): ${alts.map(a => '"' + a + '"').join(', ')}
+Candidates from our database (most common first): ${list.join(' | ')}
+If one candidate matches what was said, return it exactly. Otherwise return your best English spelling and "in_db": false.
+Return JSON only: {"value":"","in_db":true}`;
+  const { json } = await callClaude(prompt, 200);
+  return json;
+}
+
+/* ================================================================
+   기록
+   ================================================================ */
+function newRecord() {
+  VT.record = { ts: new Date().toISOString(), lang: VT.lang, type: VT.type, phrasesSupported: phrasesSupported(), phrasesUsed: false,
+    model: getModel(), alts: [], text: '', editedByHand: false, mode: '', claude: null, initial: null, corrections: [], errors: [], t0: 0 };
+}
+function readLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } }
+function confirmClub() {
+  if (!VT.record) return;
+  stopField();
+  const final = snapshot();
+  const fieldsShown = visibleFields().map(d => d.k);
+  const changed = fieldsShown.filter(k => (VT.record.initial[k] || {}).value !== final[k].value);
+  const rec = Object.assign({}, VT.record, {
+    final, fieldsShown, changedFields: changed,
+    initialOk: fieldsShown.filter(k => (VT.record.initial[k] || {}).status === 'ok').length,
+    totalMs: VT.record.t0 ? Date.now() - VT.record.t0 : null,
+  });
+  delete rec.t0;
+  const log = readLog(); log.push(rec);
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) { toast('기록 저장 실패(용량): ' + e.message); return; }
+  toast('기록됨 (' + log.length + '번째) — 수정한 필드 ' + changed.length + '개');
+  // 다음 클럽 준비 (Type 유지)
+  VT.record = null; VT.alts = []; VT.fields = {}; VT.edited = false;
+  $('transcript').value = ''; $('alts').innerHTML = '';
+  $('confirm-card').classList.add('hidden');
+  renderLogCount();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderLogCount() {
+  const log = readLog();
+  if (!log.length) { $('log-count').textContent = '아직 기록이 없습니다.'; return; }
+  const n = log.length;
+  const noFix = log.filter(r => !r.changedFields || r.changedFields.length === 0).length;
+  const claudeN = log.filter(r => r.mode === 'claude').length;
+  $('log-count').textContent = `${n}건 기록 · 수정 없이 확정 ${noFix}건 · Claude 해석 ${claudeN}건`;
+}
+async function copyLog() {
+  const log = readLog();
+  if (!log.length) { toast('복사할 기록이 없습니다'); return; }
+  const text = JSON.stringify({ poc: 'voice-test v1', ua: navigator.userAgent, count: log.length, records: log });
+  try { await navigator.clipboard.writeText(text); toast('복사됨 — 대화창에 붙여 주세요'); $('copy-fallback').classList.add('hidden'); }
+  catch (e) { const ta = $('copy-fallback'); ta.value = text; ta.classList.remove('hidden'); ta.focus(); ta.select(); toast('자동 복사 실패 — 아래 내용을 길게 눌러 복사하세요'); }
+}
+let clearArmed = false;
+function clearLog() {
+  if (!clearArmed) { clearArmed = true; $('btn-clear').textContent = '한 번 더 누르면 삭제'; setTimeout(() => { clearArmed = false; $('btn-clear').textContent = '기록 지우기'; }, 3000); return; }
+  localStorage.removeItem(LOG_KEY); clearArmed = false; $('btn-clear').textContent = '기록 지우기'; renderLogCount(); toast('기록을 지웠습니다');
+}
+
+/* ================================================================
+   설정 / 초기화
+   ================================================================ */
+function setLang(l) { VT.lang = l; savePrefs(); renderPrefs(); }
+function savePrefs() { try { localStorage.setItem('voice_poc_prefs', JSON.stringify({ lang: VT.lang, phrases: $('opt-phrases').checked })); } catch (e) {} }
+function renderPrefs() {
+  $('lang-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === VT.lang));
+  const ps = phrasesSupported();
+  $('opt-phrases').disabled = !ps;
+  if (!ps) $('opt-phrases').checked = false;
+  $('phrases-status').textContent = ps ? '이 브라우저는 phrases 기능이 있습니다 — 켜고/끄고 비교해 보세요.' : '이 브라우저에는 phrases 기능이 없습니다 (보정 없이 동작).';
+  const k = getApiKey();
+  $('api-status').textContent = k ? ('API 키 사용: …' + k.slice(-4) + ' · 모델 ' + getModel()) : 'API 키가 없습니다 — 입력하면 Claude 해석을 사용합니다 (앱과 같은 키 저장소).';
+  $('api-key-row').classList.toggle('hidden', !!k);
+}
+function saveKey() {
+  const v = $('api-key-input').value.trim();
+  if (!v.startsWith('sk-ant-')) { toast('키 형식이 올바르지 않습니다'); return; }
+  localStorage.setItem('claude_api_key', v); $('api-key-input').value = ''; renderPrefs(); toast('API 키 저장됨');
+}
+function onTypeChange() {
+  VT.type = $('type').value;
+  stopMain(); stopField();
+  VT.record = null; VT.alts = []; $('transcript').value = ''; $('alts').innerHTML = '';
+  $('confirm-card').classList.add('hidden');
+  renderMic();
+}
+function init() {
+  $('type').innerHTML = '<option value="">-- Select Type --</option>' +
+    RULES.types.filter(t => t !== 'Etc').map(t => `<option value="${t}">${t}</option>`).join('');
+  try { const p = JSON.parse(localStorage.getItem('voice_poc_prefs') || '{}'); if (p.lang) VT.lang = p.lang; $('opt-phrases').checked = !!p.phrases; } catch (e) {}
+  if (!SRClass()) $('sr-unsupported').classList.remove('hidden');
+  if (window.isSecureContext === false) $('insecure').classList.remove('hidden');
+  renderPrefs(); renderMic(); renderLogCount();
+  loadMatchData();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
