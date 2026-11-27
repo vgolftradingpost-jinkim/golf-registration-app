@@ -7,6 +7,7 @@
    · 방법 A: STATE.entries(직접 등록 항목) 런타임 병합 — 자동 학습
    계획서: docs/improve-plan_manual-input_20260604.md
    v14 (2026-06-04) — 음성(Web Speech) 제거, 칩→드롭다운 전환
+   v23 (2026-11-27) — Single Iron 후보에 Iron Set 후보를 뒤에 합산 (MATCH_TYPE_FALLBACK)
    ================================================================ */
 
 const MATCH = {
@@ -62,24 +63,47 @@ function mergeRank(base, extra) {
 }
 
 /* ================================================================
+   (v23) 보조 TYPE — 기준 데이터가 적은 타입은 같은 모델 라인의 타입 후보를 뒤에 덧붙임
+   Single Iron 은 Iron Set 에서 빠진 한 자루이므로 Iron Set 의 BRAND/MODEL 이 그대로 유효.
+   순위: 본 타입(기준+등록) 후보 먼저 → 보조 타입에만 있는 후보를 그 뒤에 (빈도순)
+   ================================================================ */
+const MATCH_TYPE_FALLBACK = { 'Single Iron': ['Iron Set'] };
+
+function withFallback(type, primaryRank, baseFor) {
+  const extra = MATCH_TYPE_FALLBACK[type];
+  if (!extra) return primaryRank;
+  const seen = new Set(primaryRank);
+  const out = primaryRank.slice();
+  for (const ft of extra) {
+    for (const k of mergeRank(baseFor(ft), null)) {
+      if (!seen.has(k)) { seen.add(k); out.push(k); }
+    }
+  }
+  return out;
+}
+
+/* ================================================================
    계층 자동완성
    ================================================================ */
 /* TYPE 의 BRAND 후보 (빈도순) — 기준 + 등록 병합 */
-function getBrandCandidates(type) {
+function brandCountsOf(type) {
   const base = {};
   const t = (MATCH.tree && MATCH.tree[type]) || {};
   for (const b in t) base[b] = Object.values(t[b]).reduce((a, c) => a + c, 0);
+  return base;
+}
+function getBrandCandidates(type) {
   const learned = entriesAsCounter(e =>
     (e.type === type && e.brand) ? [e.brand] : []);
-  return mergeRank(base, learned);
+  return withFallback(type, mergeRank(brandCountsOf(type), learned), brandCountsOf);
 }
 
 /* BRAND 의 MODEL 후보 (빈도순) — TYPE 안에서 */
 function getModelCandidates(type, brand) {
-  const base = (MATCH.tree && MATCH.tree[type] && MATCH.tree[type][brand]) || {};
+  const baseFor = (ty) => (MATCH.tree && MATCH.tree[ty] && MATCH.tree[ty][brand]) || {};
   const learned = entriesAsCounter(e =>
     (e.type === type && e.brand === brand && e.model) ? [e.model] : []);
-  return mergeRank(base, learned);
+  return withFallback(type, mergeRank(baseFor(type), learned), baseFor);
 }
 
 /* ================================================================
@@ -112,31 +136,38 @@ function getShaftCandidates(type, brand, model) {
   const baseType = sh.byType[type] || {};
   const learnedType = entriesAsCounter(e =>
     (e.type === type && e.shaftModel) ? [e.shaftModel] : []);
-  list = mergeRank(baseType, learnedType).slice(0, MATCH.SHAFT_TYPE_LIMIT);
+  list = withFallback(type, mergeRank(baseType, learnedType), ty => sh.byType[ty] || {})
+    .slice(0, MATCH.SHAFT_TYPE_LIMIT);
   return { stage: 'type', label: '타입 전체', list };
 }
 
 /* (v16) Model-first 진입용 — TYPE 의 전체 MODEL 후보 (빈도순).
    브랜드를 가로질러 같은 모델명 count 합산. 기준 + 등록(STATE.entries) 병합. */
-function getAllModelCandidates(type) {
+function modelCountsOf(type) {
   const base = {};
   const t = (MATCH.tree && MATCH.tree[type]) || {};
   for (const b in t)
     for (const m in t[b]) base[m] = (base[m] || 0) + t[b][m];
+  return base;
+}
+function getAllModelCandidates(type) {
   const learned = entriesAsCounter(e =>
     (e.type === type && e.model) ? [e.model] : []);
-  return mergeRank(base, learned);
+  return withFallback(type, mergeRank(modelCountsOf(type), learned), modelCountsOf);
 }
 
 /* (v16) MODEL 을 보유한 BRAND 후보 (빈도순) — 자동확정/수정 후보용. */
 function getBrandCandidatesByModel(type, model) {
-  const base = {};
-  const t = (MATCH.tree && MATCH.tree[type]) || {};
-  for (const b in t)
-    if (t[b][model]) base[b] = (base[b] || 0) + t[b][model];
+  const baseFor = (ty) => {
+    const base = {};
+    const t = (MATCH.tree && MATCH.tree[ty]) || {};
+    for (const b in t)
+      if (t[b][model]) base[b] = (base[b] || 0) + t[b][model];
+    return base;
+  };
   const learned = entriesAsCounter(e =>
     (e.type === type && e.model === model && e.brand) ? [e.brand] : []);
-  return mergeRank(base, learned);
+  return withFallback(type, mergeRank(baseFor(type), learned), baseFor);
 }
 
 /* (v15) 전체 샤프트 풀 — BRAND 필드처럼 전체에서 부분단어 검색용.

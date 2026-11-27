@@ -4,6 +4,7 @@
         getApiKey, getModel, showLoading, hideLoading, showScreen, toast,
         populateEditForm, goToEditManual, openApiKeyModal 등 전역 함수
    v12 (2026-05-30) 모듈 분리
+   v23 (2026-11-27) club_type 에 Single Iron 추가, club_number(솔 각인 번호) 필드 추가
    ================================================================ */
 
 async function callClaudeVision(images, preType = '') {
@@ -45,10 +46,14 @@ async function callClaudeVision(images, preType = '') {
   const putterHint = (preType === 'Putter')
     ? `\nIf this is a Putter, also read the shaft length printed on the head or shaft (commonly 32"–35") and return it as "putter_length" (number only, e.g. 34 or 33.5).`
     : '';
+  // (v23) 단품 아이언/웨지는 솔·토에 각인된 번호를 읽어 club_number 로 받는다
+  const ironHint = (preType === 'Single Iron' || preType === 'Wedge')
+    ? `\nThis is a single club. Read the club number engraved on the sole or toe (e.g. "7", "4", "P", "PW", "A", "S", "52") and return it as "club_number".`
+    : '';
 
   content.push({
     type: 'text',
-    text: `Analyze these golf club photos (up to 6).${typeHint}${loftHint}${putterHint}
+    text: `Analyze these golf club photos (up to 6).${typeHint}${loftHint}${putterHint}${ironHint}
 
 Reference brand list (use the EXACT official spelling when matched):
 ${brandList}
@@ -57,7 +62,8 @@ Return ONE JSON object only (no markdown, no commentary):
 - brand: official brand name (use the reference list spelling when applicable, e.g. TaylorMade not "Taylor Made"). For Japanese-only logos, return the romanized/English form (e.g. "HONMA", "XXIO", "PRGR").
 - model: model name in English. If the head shows Japanese characters only, transliterate to romanized English (e.g. "TSi3", "MAVRIK", "Stealth Plus+", "Exotics XCG7").
 - logo_text: every readable text/logo/code on the club head, space-separated (e.g. "XCGB EXOTICS 9" or "SIM2 MAX TaylorMade"). Include everything engraved, separate from brand/model.
-- club_type: ${preType || 'one of: Driver / Wood / Hybrid / Iron Set / Wedge / Putter'}
+- club_type: ${preType || 'one of: Driver / Wood / Hybrid / Iron Set / Single Iron / Wedge / Putter (a single iron club, incl. utility/driving iron, is "Single Iron"; a full matched set of irons is "Iron Set"; PW/AW/SW/GW/LW is "Wedge")'}
+- club_number: for Single Iron or Wedge, the number engraved on the sole/toe (e.g. "7", "P", "S"); otherwise null
 - loft: loft angle number from Head 2-3 (e.g. 10.5)
 - putter_length: putter length number only when club_type is Putter (e.g. 34 or 33.5); otherwise null
 - shaft_brand: shaft brand from Shaft 1

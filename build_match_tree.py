@@ -26,7 +26,7 @@ build_match_tree.py — 매칭 엑셀 → 자동완성 JSON 2종 변환 (+ 월 1
   · 마스터는 덮어쓰기 전 data/backup/ 에 자동 백업.
 ================================================================
 """
-import sys, os, csv, json, glob, shutil, hashlib
+import sys, os, re, csv, json, glob, shutil, hashlib
 from datetime import datetime
 from collections import defaultdict, Counter
 
@@ -57,11 +57,22 @@ SHAFT_PATH = os.path.join(OUT_DIR, "shaft_index.json")
 HEADERS = ["TYPE", "BRAND", "MODEL", "SHAFT"]
 
 # TYPE 표준화 (소문자 흔들림 보정 — 'wood' 1건 등)
+# (v23, 2026-11-27) 단품 아이언은 'Etc' 가 아니라 'Single Iron' (Shopify 타입 정리 2026-11-26).
+#   'Etc' 는 액세서리·수수료용으로만 남는다. 오타 'single iorn' 도 흡수.
 TYPE_NORMALIZE = {
     "driver": "Driver", "wood": "Wood", "hybrid": "Hybrid",
     "iron set": "Iron Set", "iron": "Iron Set",
-    "wedge": "Wedge", "putter": "Putter", "etc": "Etc",
+    "single iron": "Single Iron", "single iorn": "Single Iron",
+    "wedge": "Wedge", "putter": "Putter",
+    "full set": "Full Set", "etc": "Etc",
 }
+VALID_TYPES = ["Driver", "Wood", "Hybrid", "Iron Set", "Single Iron",
+               "Wedge", "Putter", "Full Set", "Etc"]
+
+# (v23) 모델명에 번호/단품 표기가 섞이면 자동완성 후보가 번호별로 쪼개진다
+#   예) 'RBLADEZ #7 Single Iron' → 'RBLADEZ' 로 적어야 함 (번호는 앱에서 따로 선택)
+MODEL_NUMBER_RE = re.compile(r"#\s?\d{1,2}\b|single\s*(iron|iorn)", re.I)
+IRON_TYPES = {"Iron Set", "Single Iron", "Etc"}
 
 
 def norm_type(t):
@@ -168,6 +179,28 @@ def collect_incoming():
             continue
         batches.append((p, file_hash(p), rows))
     return batches
+
+
+# ================================================================
+#  품질 점검 (v23) — 빌드는 막지 않고 경고만 출력
+# ================================================================
+def quality_check(rows, label):
+    """허용 외 TYPE / Etc 잔존 / 모델명 번호 표기를 경고 (상위 5건 예시)"""
+    bad_type = Counter(t for t, b, m, s in rows if t not in VALID_TYPES)
+    etc_rows = [(b, m) for t, b, m, s in rows if t == "Etc"]
+    # '#번호' 는 아이언 계열만 점검 (퍼터 'WHITE HOT #5' 같은 헤드명은 정상 모델명)
+    num_model = [(t, b, m) for t, b, m, s in rows
+                 if t in IRON_TYPES and MODEL_NUMBER_RE.search(m)]
+    if not (bad_type or etc_rows or num_model):
+        print(f"  품질 점검({label}): 이상 없음")
+        return
+    print(f"  ⚠ 품질 점검({label})")
+    if bad_type:
+        print(f"    - 허용 외 TYPE: {dict(bad_type)}  (허용: {', '.join(VALID_TYPES)})")
+    if etc_rows:
+        print(f"    - Etc {len(etc_rows)}건 — 단품 아이언이면 'Single Iron' 으로 적으세요. 예: {etc_rows[:5]}")
+    if num_model:
+        print(f"    - 모델명에 번호/단품 표기 {len(num_model)}건 — 번호는 빼고 모델명만. 예: {num_model[:5]}")
 
 
 # ================================================================
@@ -295,6 +328,9 @@ def main():
 
     all_rows = rows + new_rows
     print(f"빌드 대상: {len(all_rows)}건")
+    if new_rows:
+        quality_check(new_rows, "incoming")
+    quality_check(all_rows, "전체")
 
     tree_out, shaft_out = build_json(all_rows)
 

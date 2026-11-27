@@ -35,7 +35,11 @@
 ## 데이터 기준 (매핑 규칙)
 
 ### TYPE
-Driver / Wood / Hybrid / Iron Set / Wedge / Putter / Full Set / Etc / Shaft / Rental
+Driver / Wood / Hybrid / Iron Set / **Single Iron** / Wedge / Putter / Full Set / Etc  ← (v23) 앱 선택지. 코드 단일 소스: `app/rules.js` `RULES.types`
+- **Single Iron**(v23 신설): 단품 아이언(#1~#9), 유틸리티·드라이빙 아이언 포함. 과거에는 `Etc`로 등록했음
+- **Wedge**: PW/AW/SW/GW/LW, `#10(PW)`, `#11(AW)` — Single Iron에서 웨지 번호를 고르면 자동 전환
+- **Etc**: 액세서리·수수료용으로만 사용 (Shopify 타입 정리 2026-11-26과 동일)
+- `Shaft` / `Rental`: 과거 데이터에만 존재(앱 선택지 없음, 수정 모달에서는 보존)
 
 ### FLEX 코드 / 전체명
 `-`(N/A) / R / S / R(S) / X / L / A / W(Wdg)
@@ -45,6 +49,8 @@ Regular-flex / Stiff-flex / Stiff/Regular-flex / eXtra stiff-flex / Ladies-flex 
 `{Brand} {TYPE} / {Model} / {Degrees or ClubNum} [/ pcs] [/ Women] [/ Lefty] / {Flex}`  ← Flex는 항상 맨 뒤
 - Wood/Hybrid: `TaylorMade Wood / SIM / 5W(18.5) / S`
 - Iron Set: `Callaway Iron Set / Apex / 7pcs / R`
+- Single Iron (v23): `TaylorMade Single Iron / P790 / #7 Iron / S` — **로프트 미표기**(번호를 안 골라도 도수는 TITLE에 넣지 않음)
+- Wedge: `Mizuno Wedge / JPX 923 / PW(46.0) / S`, `#10(PW)`·`#11(AW)`는 로프트 없이 `Titleist Wedge / T200 / #10(PW) / S`
 
 **TITLE의 Flex 표기 규칙 (v21)** — 코드 단일 소스: `app/rules.js` `titleFlexLabel()` / `normalizeTitleTags()`
 
@@ -60,7 +66,9 @@ Regular-flex / Stiff-flex / Stiff/Regular-flex / eXtra stiff-flex / Ladies-flex 
 ### SPEC 형식
 `{shaft} shaft, {weight}g, {flex-full}, [pcs,] {degrees} degrees, {gender}'s {handed}-handed`
 - Iron Set: `Stiff-flex, 7pcs(#4,5,6,7,8,9,P), Men's right-handed`
-- Wedge/Putter: flex 생략
+- Single Iron (v23): `DG S200 Steel shaft, Stiff-flex, #7 Single Iron, 30.0 degrees, Men's right-handed`
+- Wedge: `…, PW, 46.0 degrees, …` / `…, #10(PW), 45.0 degrees, …`
+- Wedge/Putter: flex 생략 (단, Single Iron에서 Wedge로 자동 전환된 경우 아이언 샤프트 flex 유지)
 
 ### CODE 규칙
 `YYMM + 4자리 시퀀스(2001부터)` 예: 26042001
@@ -77,7 +85,9 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
-## 현재 상태 (v22, 2026-08-27) — VGT Store 조회 복구: corsproxy.io 익명 사용 중단(403) 대응 프록시 폴백 체인 도입 (아래 v22 변경 참조)
+## 현재 상태 (v23, 2026-11-27) — Single Iron 타입 도입: 매칭 데이터 Etc 재분류 + 앱 로직 + 폰 저장 데이터 일괄 변환 (아래 v23 변경 참조)
+
+## 이전 상태 (v22, 2026-08-27) — VGT Store 조회 복구: corsproxy.io 익명 사용 중단(403) 대응 프록시 폴백 체인 도입 (아래 v22 변경 참조)
 
 ## 이전 상태 (v21, 2026-08-22) — TITLE flex 표기 규칙 정정: Women+`L` 생략 / `A` → `A(Senior)`, Export 시점 정규화 도입 (아래 v21 변경 참조)
 
@@ -168,6 +178,35 @@ app/
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 ```
+
+### v23 변경 (2026-11-27, Single Iron 타입 도입)
+
+Shopify 상품 타입 정리(2026-11-26)로 단품 아이언이 `Etc` → **`Single Iron`** 으로 분리됨(`Etc`는 액세서리·수수료용).
+수집/정제 파이프라인(04 scrapping_mapping, `shared/common/single_iron.py`)은 먼저 반영 완료 → 등록 앱을 같은 체계로 맞춤.
+계획·진행 기록 전문: `docs/improve-plan_single-iron_20261127.md`
+
+**사용자 확정 사항**: TITLE은 앱 기존 순서(`… / #7 Iron / [Women] / [Lefty] / {Flex}`) 유지 · 웨지 번호는 Wedge로 자동 전환 · 폰 저장 데이터까지 일괄 변환 · 매칭 데이터 Etc는 Single Iron 기본값 + 예외만 수정
+
+**Phase 1 — 매칭 데이터**
+- `data/00 matching data.xlsx`: 7,120 → **7,109행**. Etc 238행 → Single Iron 202 / Full Set 23 / Wedge 1 / Hybrid 1 / 삭제 11(모델명 없는 단품) → **Etc 0행**
+  - 모델명 정리 18행(`RBLADEZ #7 Single Iron`→`RBLADEZ`, 오타 `Single iorn` 제거), 브랜드 수정(`Wedge`→TaylorMade, `Callaway Single`→Callaway, `Nickaus`→Nicklaus)
+  - 행 단위 내역: `docs/single-iron_matching-data_changes_20261127.csv` / 변경 전 백업: `data/backup/00 matching data_20261127_pre-v23.xlsx`
+- `match_tree.json` TYPE 8종(Single Iron·Full Set 신규, Etc 없음). 변경 전 마스터로 재빌드 시 기존 JSON과 바이트 일치 확인 → JSON 차이는 데이터 변경분뿐
+- `build_match_tree.py`: TYPE 정규화(`single iron`/`single iorn`/`full set`) + `VALID_TYPES` + `quality_check()` 경고(허용 외 TYPE / Etc 잔존 / 아이언 계열 모델명의 `#번호`·`Single Iron`)
+- `data/incoming/README.txt`·`_template.xlsx`(드롭다운·작성요령·예시)에 허용 TYPE 반영
+
+**Phase 2 — 앱 로직**
+- `rules.js`: `RULES.types`·`singleIronNumbers`(#1~#9)·`wedgeNumbers`(PW/AW/GW/SW/LW/#10(PW)/#11(AW)), `normalizeIronNumber()`(`7`/`7I`/`I7`/`７Ｉ`→`#7`), `isWedgeNumber()`(단독 `L` 제외), `typeNormalize`에 single/utility/driving iron·full set·etc
+- `index.html`: 타입 select 3곳을 `RULES.types`로(`fillTypeSelects()`), Single Iron 번호 select + "Wedge로 전환" 그룹, `promoteToWedge()`(flex 유지), `applyTypeUI()` 분리, TITLE/SPEC 규칙, AI `club_number` 반영, 수정 모달에서 목록 외 옛 타입 보존(기존엔 Driver로 저장되던 잠재 버그), 구 `dl-single-iron`·`Etc` 분기 제거
+- `ai.js`: club_type에 Single Iron, `club_number` 필드, Single Iron/Wedge 사전선택 시 번호 판독 힌트
+- `match.js`: `MATCH_TYPE_FALLBACK = {'Single Iron': ['Iron Set']}` — 본 타입 후보 먼저, Iron Set 후보를 뒤에(브랜드/모델/샤프트 3차 폴백)
+
+**Phase 3 — 폰 저장 데이터 일괄 변환**
+- `rules.js` `migrateEntryV23(e)`(순수 함수): `type==='Etc'` + TITLE/SPEC/MODEL에 `Single Iron`·`Single iorn`·`#숫자` → Single Iron(웨지 번호면 Wedge). 옛 TITLE의 도수 세그먼트(`30.0`)는 번호 토큰으로 교체, SPEC 번호 정규화, model 필드 번호 제거
+- `index.html` `runMigrationV23()`: DOMContentLoaded에서 기기별 1회. `golf_entries_bak_v22` 백업 → 변환 → `golf_migration_v23` 플래그 → 토스트. 백업 실패 시 변환 보류(다음 실행 재시도). 콘솔 `restoreEntriesV22()`로 복원
+- 비대상(그대로 Etc): 액세서리, `#`/`Single Iron` 표기 없이 맨숫자만 넣은 항목 → 필요 시 수정 모달에서 수동 변경
+
+**검증**: 헤드리스 Chrome + Node — Phase 2 21케이스, 변환 단위 13케이스, 변환 브라우저 14케이스(백업/플래그/재실행 방지/목록/복원/빈 저장소/CSV), 용량 부족 1케이스 전부 PASS, JS 오류 0건. 모든 반영 파일 read-back 바이트 대조.
 
 ### v22 변경 (2026-08-27, VGT Store 조회 실패 복구 — 프록시 폴백 체인)
 
@@ -357,7 +396,17 @@ v13과 동일(파일 추가/삭제 없음). `match.js`/`index.html` 내용만 �
 ### 작업 도구 주의 (2026-06-04 사고 기록)
 Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 끝 NUL(\x00) 덧붙음 + 대형 편집 시 뒷부분 절단** 손상 반복 발생(index.html 1794→1503줄, CLAUDE.md 147→115줄로 잘림). 대응: `git show HEAD:파일`로 복원 후 재적용. 권장: 마운트 폴더 대형 파일은 Edit 대신 **Python 문자열 치환 + `.replace(b'\x00',b'')`** 후 `node --check` 검증. v14는 이 방식으로 완료.
 
+### 작업 도구 주의 (2026-11-27, v23 작업 기록)
+- **G: (Google Drive) 폴더는 `device_bash` 마운트 불가** → 셸에서 git/python 직접 실행 불가. 작업 흐름: `device_stage_files`로 가져오기 → 클라우드 작업공간에서 수정·테스트 → `device_commit_files`(`expectedMtimeMs` 가드)로 반영 → **다시 stage 해서 바이트 대조(read-back)**.
+- ⚠️ **수정 직후 바로 commit 하면 옛 내용이 써질 수 있음**(실제 발생: 계획 문서가 직전 버전으로 덮어써짐 → read-back에서 발견, 재커밋으로 복구). 파일 수정 후 몇 초 대기하고 commit, 그리고 **read-back 대조는 생략하지 말 것**.
+- git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
+
 ### 회귀 방지 메모
+- **(v23) TYPE을 추가·변경할 때 고칠 곳**: ① `app/rules.js` `RULES.types`(+필요시 `typeNormalize`) ② `build_match_tree.py` `TYPE_NORMALIZE`·`VALID_TYPES` ③ `data/incoming/_template.xlsx` 드롭다운·`README.txt` ④ `docs/data_analysis.md` ⑤ `ai.js` club_type 설명. 앱 화면 3곳(촬영/편집/수정 모달)은 ①만 고치면 따라옴.
+- **(v23) 인라인 `<script defer>`의 `defer`는 무시된다** — 인라인 스크립트는 외부 `rules.js` 등보다 **먼저** 실행됨. 최상위 코드에서 `RULES`를 참조하면 ReferenceError. RULES가 필요한 초기화는 함수 안이나 `DOMContentLoaded`(외부 defer 스크립트 실행 후 발생)에서.
+- **(v23) TITLE 세그먼트에서 웨지 번호 판정은 두 글자(PW/AW/SW/GW/LW)만** — 단독 `S`/`A`는 flex 세그먼트. 저장 데이터 변환 첫 구현에서 flex `S`를 SW로 오인한 버그가 있었음(단위 테스트로 발견). `normalizeIronNumber()`는 단독 P/A/S/G를 웨지로 받지만 이는 **번호 입력값 전용**.
+- **(v23) Single Iron 후보가 이상할 때**: `MATCH.tree['Single Iron']` 존재 여부 → 없으면 JSON이 v23 이전(배포/SW 캐시 확인). 후보 뒤쪽은 Iron Set 보조 후보(정상).
+- **(v23) 기존 Etc 항목이 안 바뀌었을 때**: `localStorage.golf_migration_v23` 확인 — `converted` 건수 / `restored:true`(복원함) / 없음(백업 실패로 보류 → 용량 정리 후 재실행). 맨숫자(`… / 7 / …`)만 있는 항목은 의도적으로 비대상.
 - **(v22) VGT 조회가 실패하면 앱 코드보다 프록시 정책 변경을 먼저 의심할 것**. 확인 순서: ① 브라우저 콘솔의 `VGT proxy failed:` 로그로 어느 프록시가 무슨 코드로 죽었는지 확인 ② 해당 프록시 URL을 직접 열어 응답 본문 확인(대개 403/401 + 안내 메시지) ③ 프록시 없이 직접 호출은 **항상 CORS 로 막히는 게 정상**이므로 이걸로 판단하지 말 것.
 - **(v22) 프록시를 추가·교체할 때는 반드시 두 곳을 함께 고칠 것**: `app/index.html` 의 `MARKET_PROXIES` 배열 + `app/sw.js` 의 캐시 우회 `if` 목록. SW 우회 목록에 없으면 그 프록시는 SW 에 가로채여 **원인 표시 없이 `Failed to fetch`** 로만 죽는다(v22 조사에서 실제로 겪음).
 - Code Review 본문: `docs/code_review_20260530.md`

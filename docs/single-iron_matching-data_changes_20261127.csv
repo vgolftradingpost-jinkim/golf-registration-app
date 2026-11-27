@@ -1,0 +1,241 @@
+﻿원본행,TYPE(전),BRAND(전),MODEL(전),TYPE(후),BRAND(후),MODEL(후),처리
+582,Driver,Nickaus,Stix,Driver,Nicklaus,Stix,브랜드 오타 수정
+1585,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1586,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1587,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1588,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1589,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1590,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1591,Etc,Callaway,EDGE,Full Set,Callaway,EDGE,예외: 풀세트
+1592,Etc,Cobra,Fly XL,Full Set,Cobra,Fly XL,예외: 풀세트
+1593,Etc,Callaway,FUSION Single iorn #4,Single Iron,Callaway,FUSION,기본: Single Iron + 모델명 정리
+1594,Etc,Callaway,FUSION Single iorn #5,Single Iron,Callaway,FUSION,기본: Single Iron + 모델명 정리
+1595,Etc,Cobra,DS-Adapt Max,Single Iron,Cobra,DS-Adapt Max,기본: Single Iron
+1596,Etc,Callaway,X-18,Single Iron,Callaway,X-18,기본: Single Iron
+1597,Etc,Callaway,X-18,Single Iron,Callaway,X-18,기본: Single Iron
+1598,Etc,Callaway,X-18,Single Iron,Callaway,X-18,기본: Single Iron
+1599,Etc,Callaway,X-18,Single Iron,Callaway,X-18,기본: Single Iron
+1600,Etc,Callaway,X Series 416,Single Iron,Callaway,X Series 416,기본: Single Iron
+1601,Etc,Callaway,X Series 416,Single Iron,Callaway,X Series 416,기본: Single Iron
+1602,Etc,Callaway,X Series 416,Single Iron,Callaway,X Series 416,기본: Single Iron
+1603,Etc,Callaway,X Series 416,Single Iron,Callaway,X Series 416,기본: Single Iron
+1604,Etc,Callaway,X Series 416,Single Iron,Callaway,X Series 416,기본: Single Iron
+1605,Etc,Callaway,X - 18,Single Iron,Callaway,X - 18,기본: Single Iron
+1606,Etc,Cobra,FLY-Z XL,Full Set,Cobra,FLY-Z XL,예외: 풀세트
+1607,Etc,Titleist,T200 Forged,Single Iron,Titleist,T200 Forged,기본: Single Iron
+1608,Etc,Titleist,T200 Forged,Single Iron,Titleist,T200 Forged,기본: Single Iron
+1609,Etc,Cobra,Transition-S,Single Iron,Cobra,Transition-S,기본: Single Iron
+1610,Etc,TaylorMade,Single iorn #7,,TaylorMade,,삭제: 모델명 없음
+1611,Etc,TaylorMade,Twin Marks,Single Iron,TaylorMade,Twin Marks,기본: Single Iron
+1612,Etc,SRIXON,Z585,Single Iron,SRIXON,Z585,기본: Single Iron
+1613,Etc,TaylorMade,P790,Single Iron,TaylorMade,P790,기본: Single Iron
+1614,Etc,Mizuno,JPX 923 Hot Metal,Single Iron,Mizuno,JPX 923 Hot Metal,기본: Single Iron
+1615,Etc,Mizuno,JPX 923 Hot Metal,Single Iron,Mizuno,JPX 923 Hot Metal,기본: Single Iron
+1616,Etc,TaylorMade,P790,Single Iron,TaylorMade,P790,기본: Single Iron
+1617,Etc,Titleist,AP2 718 Forged,Single Iron,Titleist,AP2 718 Forged,기본: Single Iron
+1618,Etc,Callaway,MAVRIK PRO,Single Iron,Callaway,MAVRIK PRO,기본: Single Iron
+1619,Etc,Mizuno,SURE DD SI,Single Iron,Mizuno,SURE DD SI,기본: Single Iron
+1620,Etc,Mizuno,SURE DD SI,Single Iron,Mizuno,SURE DD SI,기본: Single Iron
+1621,Etc,Mizuno,SURE DD SI,Single Iron,Mizuno,SURE DD SI,기본: Single Iron
+1622,Etc,Mizuno,SURE DD SI,Single Iron,Mizuno,SURE DD SI,기본: Single Iron
+1623,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1624,Etc,TaylorMade,M6,Single Iron,TaylorMade,M6,기본: Single Iron
+1625,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1626,Etc,TaylorMade,M6,Single Iron,TaylorMade,M6,기본: Single Iron
+1627,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1628,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1629,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1630,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1631,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1632,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1633,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1634,Etc,HONMA,LB 280,Single Iron,HONMA,LB 280,기본: Single Iron
+1635,Etc,HONMA,CL 606,Single Iron,HONMA,CL 606,기본: Single Iron
+1636,Etc,HONMA,LB 280,Single Iron,HONMA,LB 280,기본: Single Iron
+1637,Etc,XXIO,XXIO,Single Iron,XXIO,XXIO,기본: Single Iron
+1638,Etc,ACER,XDS,Single Iron,ACER,XDS,기본: Single Iron
+1639,Etc,Lynx,Cristal Cat,Single Iron,Lynx,Cristal Cat,기본: Single Iron
+1640,Etc,Callaway,Hawk Eye Gems,Single Iron,Callaway,Hawk Eye Gems,기본: Single Iron
+1641,Etc,HI-BIRD,HB-400,Single Iron,HI-BIRD,HB-400,기본: Single Iron
+1642,Etc,HONMA,LB 280,Single Iron,HONMA,LB 280,기본: Single Iron
+1643,Etc,HONMA,TM-503,Single Iron,HONMA,TM-503,기본: Single Iron
+1644,Etc,Mizuno,JPX E500,Single Iron,Mizuno,JPX E500,기본: Single Iron
+1645,Etc,Mizuno,JPX E500,Single Iron,Mizuno,JPX E500,기본: Single Iron
+1646,Etc,Mizuno,JPX E500,Single Iron,Mizuno,JPX E500,기본: Single Iron
+1647,Etc,TaylorMade,#8 Single Iron,,TaylorMade,,삭제: 모델명 없음
+1648,Etc,TaylorMade,#9 Single Iron,,TaylorMade,,삭제: 모델명 없음
+1649,Etc,TaylorMade,SIM2 Max,Single Iron,TaylorMade,SIM2 Max,기본: Single Iron
+1650,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1651,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1652,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1653,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1654,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1655,Etc,TaylorMade,SIM2 MAX OS,Single Iron,TaylorMade,SIM2 MAX OS,기본: Single Iron
+1656,Etc,Wedge,P790 Forged(2021),Single Iron,TaylorMade,P790 Forged(2021),기본: Single Iron + 브랜드 수정
+1657,Etc,MacGregor,MACTEC NV2,Single Iron,MacGregor,MACTEC NV2,기본: Single Iron
+1658,Etc,MacGregor,MACTEC NV2,Single Iron,MacGregor,MACTEC NV2,기본: Single Iron
+1659,Etc,MacGregor,MACTEC NV2,Single Iron,MacGregor,MACTEC NV2,기본: Single Iron
+1660,Etc,MacGregor,MACTEC NV2,Single Iron,MacGregor,MACTEC NV2,기본: Single Iron
+1661,Etc,Mizuno,TAVA,Single Iron,Mizuno,TAVA,기본: Single Iron
+1662,Etc,Mizuno,TAVA,Single Iron,Mizuno,TAVA,기본: Single Iron
+1663,Etc,Mizuno,TAVA,Single Iron,Mizuno,TAVA,기본: Single Iron
+1664,Etc,Mizuno,TAVA,Single Iron,Mizuno,TAVA,기본: Single Iron
+1665,Etc,Mizuno,TAVA,Single Iron,Mizuno,TAVA,기본: Single Iron
+1666,Etc,Mizuno,ZEPHYR,Single Iron,Mizuno,ZEPHYR,기본: Single Iron
+1667,Etc,Mizuno,ZEPHYR,Single Iron,Mizuno,ZEPHYR,기본: Single Iron
+1668,Etc,Mizuno,ZEPHYR,Single Iron,Mizuno,ZEPHYR,기본: Single Iron
+1669,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1670,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1671,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1672,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1673,Etc,NEX,#7 Single Iron,,NEX,,삭제: 모델명 없음
+1674,Etc,NEX,#7 Single Iron,,NEX,,삭제: 모델명 없음
+1675,Etc,NEX,#7 Single Iron,,NEX,,삭제: 모델명 없음
+1676,Etc,Nicklaus,Stix,Full Set,Nicklaus,Stix,예외: 풀세트
+1677,Etc,Nicklaus,Stix,Full Set,Nicklaus,Stix,예외: 풀세트
+1678,Etc,Nicklaus,Stix,Full Set,Nicklaus,Stix,예외: 풀세트
+1679,Etc,NIKE,NDS,Single Iron,NIKE,NDS,기본: Single Iron
+1680,Etc,Cobra,DS-Adapt Max,Single Iron,Cobra,DS-Adapt Max,기본: Single Iron
+1681,Etc,HONMA,TW747P #4,Single Iron,HONMA,TW747P,기본: Single Iron + 모델명 정리
+1682,Etc,HONMA,TW747P #9,Single Iron,HONMA,TW747P,기본: Single Iron + 모델명 정리
+1683,Etc,TaylorMade,RBZ #8 Single Iron,Single Iron,TaylorMade,RBZ,기본: Single Iron + 모델명 정리
+1684,Etc,TaylorMade,RBZ #9 Single Iron,Single Iron,TaylorMade,RBZ,기본: Single Iron + 모델명 정리
+1685,Etc,HONMA,BeZEAL 535,Single Iron,HONMA,BeZEAL 535,기본: Single Iron
+1686,Etc,SRIXON,Z565 Forged,Single Iron,SRIXON,Z565 Forged,기본: Single Iron
+1687,Etc,PRGR,Egg Forged,Single Iron,PRGR,Egg Forged,기본: Single Iron
+1688,Etc,Callaway,X Forged,Single Iron,Callaway,X Forged,기본: Single Iron
+1689,Etc,Callaway,X Forged,Single Iron,Callaway,X Forged,기본: Single Iron
+1690,Etc,Mizuno,JPX 921 Hot Metal,Single Iron,Mizuno,JPX 921 Hot Metal,기본: Single Iron
+1691,Etc,HONMA,LB 808,Single Iron,HONMA,LB 808,기본: Single Iron
+1692,Etc,HONMA,LB 808,Single Iron,HONMA,LB 808,기본: Single Iron
+1693,Etc,HONMA,LB 808,Single Iron,HONMA,LB 808,기본: Single Iron
+1694,Etc,HONMA,LB 808,Single Iron,HONMA,LB 808,기본: Single Iron
+1695,Etc,Titleist,T100S,Single Iron,Titleist,T100S,기본: Single Iron
+1696,Etc,XXIO,FORGED,Single Iron,XXIO,FORGED,기본: Single Iron
+1697,Etc,XXIO,FORGED,Single Iron,XXIO,FORGED,기본: Single Iron
+1698,Etc,XXIO,FORGED,Single Iron,XXIO,FORGED,기본: Single Iron
+1699,Etc,XXIO,FORGED,Single Iron,XXIO,FORGED,기본: Single Iron
+1700,Etc,XXIO,FORGED,Single Iron,XXIO,FORGED,기본: Single Iron
+1701,Etc,Callaway,APEX,Single Iron,Callaway,APEX,기본: Single Iron
+1702,Etc,Mizuno,AW(Gap),Wedge,Mizuno,AW(Gap),예외: Wedge
+1703,Etc,Lynx,SONO,Single Iron,Lynx,SONO,기본: Single Iron
+1704,Etc,Lynx,SONO,Single Iron,Lynx,SONO,기본: Single Iron
+1705,Etc,Lynx,SONO,Single Iron,Lynx,SONO,기본: Single Iron
+1706,Etc,Lynx,Cristal Cat,Single Iron,Lynx,Cristal Cat,기본: Single Iron
+1707,Etc,NEX,#7 Single Iron,,NEX,,삭제: 모델명 없음
+1708,Etc,NEX,#7 Single Iron,,NEX,,삭제: 모델명 없음
+1709,Etc,Callaway,Hawk Eye Gems,Single Iron,Callaway,Hawk Eye Gems,기본: Single Iron
+1710,Etc,Callaway,Hawk Eye Gems,Single Iron,Callaway,Hawk Eye Gems,기본: Single Iron
+1711,Etc,Callaway,Hawk Eye Gems,Single Iron,Callaway,Hawk Eye Gems,기본: Single Iron
+1712,Etc,Lynx,Crystal Cat,Single Iron,Lynx,Crystal Cat,기본: Single Iron
+1713,Etc,Callaway,STEELHEAD X-16,Single Iron,Callaway,STEELHEAD X-16,기본: Single Iron
+1714,Etc,Callaway,STEELHEAD X-16,Single Iron,Callaway,STEELHEAD X-16,기본: Single Iron
+1715,Etc,Callaway,STEELHEAD X-16,Single Iron,Callaway,STEELHEAD X-16,기본: Single Iron
+1716,Etc,Callaway,STEELHEAD X-16,Single Iron,Callaway,STEELHEAD X-16,기본: Single Iron
+1717,Etc,Callaway,STEELHEAD X-16,Single Iron,Callaway,STEELHEAD X-16,기본: Single Iron
+1718,Etc,PING,G400,Single Iron,PING,G400,기본: Single Iron
+1719,Etc,PING,Gmax,Single Iron,PING,Gmax,기본: Single Iron
+1720,Etc,PING,Gmax,Single Iron,PING,Gmax,기본: Single Iron
+1721,Etc,S-Yard,U.101,Single Iron,S-Yard,U.101,기본: Single Iron
+1722,Etc,Mizuno,JPX,Single Iron,Mizuno,JPX,기본: Single Iron
+1723,Etc,S-Yard,U.101,Single Iron,S-Yard,U.101,기본: Single Iron
+1724,Etc,PING,Gmax,Single Iron,PING,Gmax,기본: Single Iron
+1725,Etc,PING,Gmax,Single Iron,PING,Gmax,기본: Single Iron
+1726,Etc,PING,EYE2,Single Iron,PING,EYE2,기본: Single Iron
+1727,Etc,PING,i25,Single Iron,PING,i25,기본: Single Iron
+1728,Etc,PING,G10,Single Iron,PING,G10,기본: Single Iron
+1729,Etc,POWER BILT,TPX 1.0,Single Iron,POWER BILT,TPX 1.0,기본: Single Iron
+1730,Etc,POWER BILT,TPX 1.0,Single Iron,POWER BILT,TPX 1.0,기본: Single Iron
+1731,Etc,POWER BILT,TPX 1.0,Single Iron,POWER BILT,TPX 1.0,기본: Single Iron
+1732,Etc,POWER BILT,TPX 1.0,Single Iron,POWER BILT,TPX 1.0,기본: Single Iron
+1733,Etc,PRGR,TR-X 925CR,Single Iron,PRGR,TR-X 925CR,기본: Single Iron
+1734,Etc,PRGR,TR-X 925CR,Single Iron,PRGR,TR-X 925CR,기본: Single Iron
+1735,Etc,PRGR,TR-X 925CR,Single Iron,PRGR,TR-X 925CR,기본: Single Iron
+1736,Etc,PRGR,TR-X 925CR,Single Iron,PRGR,TR-X 925CR,기본: Single Iron
+1737,Etc,PRGR,DATA 588 #7 Single Iron,Single Iron,PRGR,DATA 588,기본: Single Iron + 모델명 정리
+1738,Etc,PRGR,DATA 588 #8 Single Iron,Single Iron,PRGR,DATA 588,기본: Single Iron + 모델명 정리
+1739,Etc,PRGR,DATA 588 #9 Single Iron,Single Iron,PRGR,DATA 588,기본: Single Iron + 모델명 정리
+1740,Etc,PRGR,m30 CT-508,Single Iron,PRGR,m30 CT-508,기본: Single Iron
+1741,Etc,PRGR,m30 CT-508,Single Iron,PRGR,m30 CT-508,기본: Single Iron
+1742,Etc,PRGR,m30 CT-508,Single Iron,PRGR,m30 CT-508,기본: Single Iron
+1743,Etc,Callaway,ROGUE ST MAX,Single Iron,Callaway,ROGUE ST MAX,기본: Single Iron
+1744,Etc,Callaway,X Forged,Single Iron,Callaway,X Forged,기본: Single Iron
+1745,Etc,Callaway,APEX CF16,Single Iron,Callaway,APEX CF16,기본: Single Iron
+1746,Etc,TaylorMade,P790 #4,Single Iron,TaylorMade,P790,기본: Single Iron + 모델명 정리
+1747,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1748,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1749,Etc,TaylorMade,R9,Single Iron,TaylorMade,R9,기본: Single Iron
+1750,Etc,RAM,TOUR STAFF,Single Iron,RAM,TOUR STAFF,기본: Single Iron
+1751,Etc,RAM,TOUR STAFF,Single Iron,RAM,TOUR STAFF,기본: Single Iron
+1752,Etc,RAM,TOUR STAFF,Single Iron,RAM,TOUR STAFF,기본: Single Iron
+1753,Etc,Callaway Single,RAZR X BLACK,Single Iron,Callaway,RAZR X BLACK,기본: Single Iron + 브랜드 수정
+1754,Etc,Callaway,X-12,Single Iron,Callaway,X-12,기본: Single Iron
+1755,Etc,TaylorMade,RBLADEZ,Single Iron,TaylorMade,RBLADEZ,기본: Single Iron
+1756,Etc,TaylorMade,RBLADEZ #6 Single Iron,Single Iron,TaylorMade,RBLADEZ,기본: Single Iron + 모델명 정리
+1757,Etc,TaylorMade,RBLADEZ #7 Single Iron,Single Iron,TaylorMade,RBLADEZ,기본: Single Iron + 모델명 정리
+1758,Etc,TaylorMade,RBLADEZ #8 Single Iron,Single Iron,TaylorMade,RBLADEZ,기본: Single Iron + 모델명 정리
+1759,Etc,TaylorMade,RBLADEZ #9 Single Iron,Single Iron,TaylorMade,RBLADEZ,기본: Single Iron + 모델명 정리
+1760,Etc,PRGR,SUPER egg (2022),Single Iron,PRGR,SUPER egg (2022),기본: Single Iron
+1761,Etc,STRATA,STRATA S,Full Set,STRATA,STRATA S,예외: 풀세트
+1762,Etc,STRATA,STRATA S,Full Set,STRATA,STRATA S,예외: 풀세트
+1763,Etc,S-Yard,U.101  #8,Single Iron,S-Yard,U.101,기본: Single Iron + 모델명 정리
+1764,Etc,S-Yard,U.101  #6,Single Iron,S-Yard,U.101,기본: Single Iron + 모델명 정리
+1765,Etc,Callaway,X-18,Single Iron,Callaway,X-18,기본: Single Iron
+1766,Etc,TaylorMade,#7 Iron,,TaylorMade,,삭제: 모델명 없음
+1767,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1768,Etc,TaylorMade,r7 XD,Single Iron,TaylorMade,r7 XD,기본: Single Iron
+1769,Etc,TaylorMade,RAC,Single Iron,TaylorMade,RAC,기본: Single Iron
+1770,Etc,Titleist,AP2 716 Forged,Single Iron,Titleist,AP2 716 Forged,기본: Single Iron
+1771,Etc,Bridgestone,ViQ CL,Single Iron,Bridgestone,ViQ CL,기본: Single Iron
+1772,Etc,Bridgestone,ViQ CL,Single Iron,Bridgestone,ViQ CL,기본: Single Iron
+1773,Etc,Bridgestone,ViQ CL,Single Iron,Bridgestone,ViQ CL,기본: Single Iron
+1774,Etc,Bridgestone,ViQ CL,Single Iron,Bridgestone,ViQ CL,기본: Single Iron
+1775,Etc,Tommy Armour,835,Single Iron,Tommy Armour,835,기본: Single Iron
+1776,Etc,Tommy Armour,835,Single Iron,Tommy Armour,835,기본: Single Iron
+1777,Etc,Tommy Armour,835,Single Iron,Tommy Armour,835,기본: Single Iron
+1778,Etc,Tommy Armour,835,Single Iron,Tommy Armour,835,기본: Single Iron
+1779,Etc,Tour Edge,LADY EDGE,Full Set,Tour Edge,LADY EDGE,예외: 풀세트
+1780,Etc,Tour Edge,LADY EDGE,Full Set,Tour Edge,LADY EDGE,예외: 풀세트
+1781,Etc,Tour Edge,TPX-xtg,Single Iron,Tour Edge,TPX-xtg,기본: Single Iron
+1782,Etc,TaylorMade,R7 Draw,Single Iron,TaylorMade,R7 Draw,기본: Single Iron
+1783,Etc,TaylorMade,M4,Single Iron,TaylorMade,M4,기본: Single Iron
+1784,Etc,Callaway,Steelhead XR,Single Iron,Callaway,Steelhead XR,기본: Single Iron
+1785,Etc,NIKE,Nike VAPOR Single iorn #8,Single Iron,NIKE,VAPOR,기본: Single Iron + 모델명 정리
+1786,Etc,INESIS,900,Single Iron,INESIS,900,기본: Single Iron
+1787,Etc,Mizuno,MP-225,Single Iron,Mizuno,MP-225,기본: Single Iron
+1788,Etc,NICKENT,3DX Hybrid,Hybrid,NICKENT,3DX Hybrid,예외: Hybrid
+1789,Etc,HONMA,TW-U,Single Iron,HONMA,TW-U,기본: Single Iron
+1790,Etc,Wilson,PROFILE SGI,Full Set,Wilson,PROFILE SGI,예외: 풀세트
+1791,Etc,Wilson,PROFILE SGI,Full Set,Wilson,PROFILE SGI,예외: 풀세트
+1792,Etc,Wilson,PROFILE SGI,Full Set,Wilson,PROFILE SGI,예외: 풀세트
+1793,Etc,Wilson,PROSTAFF,Full Set,Wilson,PROSTAFF,예외: 풀세트
+1794,Etc,Wilson,PROSTAFF,Full Set,Wilson,PROSTAFF,예외: 풀세트
+1795,Etc,Wilson,PROSTAFF,Full Set,Wilson,PROSTAFF,예외: 풀세트
+1796,Etc,Wilson,TIANA,Full Set,Wilson,TIANA,예외: 풀세트
+1797,Etc,XXIO,XXIO 12,Single Iron,XXIO,XXIO 12,기본: Single Iron
+1798,Etc,XXIO,XXIO 12,Single Iron,XXIO,XXIO 12,기본: Single Iron
+1799,Etc,XXIO,XXIO 2 #8 Single Iron,Single Iron,XXIO,XXIO 2,기본: Single Iron + 모델명 정리
+1800,Etc,XXIO,XXIO 10,Single Iron,XXIO,XXIO 10,기본: Single Iron
+1801,Etc,XXIO,XXIO 10,Single Iron,XXIO,XXIO 10,기본: Single Iron
+1802,Etc,XXIO,XXIO 10,Single Iron,XXIO,XXIO 10,기본: Single Iron
+1803,Etc,XXIO,XXIO 10,Single Iron,XXIO,XXIO 10,기본: Single Iron
+1804,Etc,XXIO,XXIO 11,Single Iron,XXIO,XXIO 11,기본: Single Iron
+1805,Etc,XXIO,XXIO 11,Single Iron,XXIO,XXIO 11,기본: Single Iron
+1806,Etc,XXIO,XXIO 11,Single Iron,XXIO,XXIO 11,기본: Single Iron
+1807,Etc,XXIO,XXIO 12,Single Iron,XXIO,XXIO 12,기본: Single Iron
+1808,Etc,XXIO,XXIO 3,Single Iron,XXIO,XXIO 3,기본: Single Iron
+1809,Etc,XXIO,XXIO 7,Single Iron,XXIO,XXIO 7,기본: Single Iron
+1810,Etc,XXIO,XXIO 4,Single Iron,XXIO,XXIO 4,기본: Single Iron
+1811,Etc,XXIO,XXIO 4,Single Iron,XXIO,XXIO 4,기본: Single Iron
+1812,Etc,XXIO,XXIO 4,Single Iron,XXIO,XXIO 4,기본: Single Iron
+1813,Etc,XXIO,XXIO 4,Single Iron,XXIO,XXIO 4,기본: Single Iron
+1814,Etc,XXIO,Single iorn #7,,XXIO,,삭제: 모델명 없음
+1815,Etc,XXIO,Single iorn #8,,XXIO,,삭제: 모델명 없음
+1816,Etc,XXIO,XXIO 7,Single Iron,XXIO,XXIO 7,기본: Single Iron
+1817,Etc,XXIO,XXIO 8,Single Iron,XXIO,XXIO 8,기본: Single Iron
+1818,Etc,YAMAHA,C'S HM+,Single Iron,YAMAHA,C'S HM+,기본: Single Iron
+1819,Etc,YAMAHA,INPRESS Femina,Single Iron,YAMAHA,INPRESS Femina,기본: Single Iron
+1820,Etc,YAMAHA,INPRESS Femina,Single Iron,YAMAHA,INPRESS Femina,기본: Single Iron
+1821,Etc,YONEX,Super A.D.X,Single Iron,YONEX,Super A.D.X,기본: Single Iron
+1822,Etc,YONEX,Super A.D.X,Single Iron,YONEX,Super A.D.X,기본: Single Iron
+5194,Wedge,Nickaus,Stix,Wedge,Nicklaus,Stix,브랜드 오타 수정

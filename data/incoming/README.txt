@@ -12,6 +12,14 @@
           _template.xlsx 원본은 그대로 두세요.
  2. final 시트에 신규 데이터를 채웁니다 (TYPE / BRAND / MODEL / SHAFT)
        - TYPE/BRAND/MODEL 필수, SHAFT 는 비워도 됨(퍼터 등)
+       - TYPE 허용값 (v23, 2026-11-27):
+           Driver / Wood / Hybrid / Iron Set / Single Iron /
+           Wedge / Putter / Full Set / Etc
+         ※ 단품 아이언은 Etc 가 아니라 Single Iron (Etc 는 액세서리·수수료용)
+         ※ 유틸리티/드라이빙 아이언도 Single Iron
+         ※ PW / AW / SW / GW / LW 단품은 Wedge
+       - MODEL 에는 번호를 넣지 마세요: RBLADEZ #7 Single Iron (X) -> RBLADEZ (O)
+         (번호는 앱에서 따로 선택. 빌드 시 위반 행은 경고로 표시됩니다)
        - SHAFT 는 브랜드+모델을 한 칸에: TaylorMade REAX
        - 작성요령 시트에 예시가 있습니다
  3. 그 파일을 이 폴더(data/incoming/)에 두고, 프로젝트 폴더에서:

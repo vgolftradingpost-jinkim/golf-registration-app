@@ -88,6 +88,13 @@ PRICE:         90.0
 
 > ⚠️ **표기 불일치**: `Iron Set` / `Iron set`, `Wedge` 중복 등 → 매핑 시 대소문자 정규화 필요
 
+> **(v23, 2026-11-27) TYPE 체계 변경** — 위 표는 원본 거래 DB 분석 당시 수치(보존용).
+> - 단품 아이언은 `Etc`가 아니라 **`Single Iron`** (Shopify 타입 정리 2026-11-26). `Etc`는 액세서리·수수료용.
+> - 앱 TYPE 선택지(단일 소스 `app/rules.js` `RULES.types`):
+>   `Driver / Wood / Hybrid / Iron Set / Single Iron / Wedge / Putter / Full Set / Etc`
+> - 자동완성 마스터 `data/00 matching data.xlsx`(v23 기준 7,109행):
+>   Driver 1,583 / Wood 1,348 / Iron Set 1,249 / Wedge 1,032 / Hybrid 864 / Putter 808 / **Single Iron 202** / **Full Set 23** / Etc 0
+
 ---
 
 ## 4. PRODUCT NAME 컬럼 패턴 분석
@@ -275,13 +282,18 @@ Pick up only, Strata 10 pcs Complete Set for Starter(No bag), Driver, 3wood, 4,5
 | `driver`, `DRIVER` | **Driver** |
 | `wood`, `WOOD` | **Wood** |
 | `Iron set`, `iron set`, `IRON SET` | **Iron Set** |
+| `single iron`, `Single iorn`(오타), `utility iron`, `driving iron` | **Single Iron** (v23) |
 | `hybrid`, `HYBRID` | **Hybrid** |
 | `wedge`, `WEDGE` | **Wedge** |
 | `putter`, `PUTTER` | **Putter** |
 | `full set`, `FULL SET` | **Full Set** |
-| `etc`, `ETC` | **Etc** |
+| `etc`, `ETC` | **Etc** (v23부터 액세서리·수수료 전용 — 단품 아이언 사용 금지) |
 | `shaft`, `SHAFT` | **Shaft** |
 | `rental`, `RENTAL` | **Rental** |
+
+> (v23) 정규화 코드: 앱 `app/rules.js` `RULES.typeNormalize`(AI 응답용) / 빌드 `build_match_tree.py` `TYPE_NORMALIZE`·`VALID_TYPES`.
+> Single Iron 번호 규칙: `7`/`#7`/`7I`/`I7`/`７Ｉ` → `#7` (`normalizeIronNumber()`), 웨지 번호(PW/AW/SW/GW/LW/#10/#11)는 Wedge.
+> TITLE `… / #7 Iron / …`(로프트 미표기), SPEC `…, {flex}, #7 Single Iron, {deg} degrees, …`
 
 ---
 
