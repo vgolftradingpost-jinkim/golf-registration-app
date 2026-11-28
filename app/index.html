@@ -1061,14 +1061,13 @@ function populateEditForm(aiResult) {
 /* ================================================================
    (v26, 2026-11-28) VGT Price → Gemini 앱으로 시세 질문 넘기기
    VGT Store 조회(프록시 경유)·eBay 버튼을 삭제하고 단순화.
-   TITLE + SPEC + "중고시세" 를 클립보드에 복사한 뒤 Gemini 앱을 연다.
+   TITLE + SPEC + "중고시세" 를 클립보드에 복사한 뒤 https://gemini.google.com/app 을 연다(안드로이드는 Google 앱의 Gemini 로 열림).
    사용자의 Gemini 는 "중고시세/중고가격" 단어가 들어가면 시세 스킬을 자동 적용하므로
    질문문은 짧게 유지할 것(스킬 지시문을 여기 복제하지 말 것).
    ⚠ Gemini 앱에 질문을 미리 채워 여는 공식 URL 은 없음 → 복사 후 붙여넣기 방식.
    ⚠ 클립보드 API 는 HTTPS(라이브 github.io)에서만 동작. http://IP:8080 에서는 예비 방식 사용.
    ================================================================ */
 const GEMINI_WEB_URL = 'https://gemini.google.com/app';
-const GEMINI_ANDROID_INTENT = 'intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.apps.bard;end';
 let geminiPricePending = false;
 
 function buildGeminiPriceQuery() {
@@ -1100,13 +1099,10 @@ async function openGeminiPrice() {
   const copied = await copyText(q);
   toast(copied ? '복사됨 — Gemini에 길게 눌러 붙여넣으세요' : '복사 실패 — Gemini에서 직접 입력해 주세요', !copied);
   geminiPricePending = true;
-  // 안드로이드: intent 로 Gemini 앱 직접 실행(미설치 시 Play 스토어). 그 외: 웹 새 탭.
-  // ⚠ intent 에 browser_fallback_url 을 넣지 말 것 — 미설치 시 현재 페이지가 이동해 입력 중인 폼이 날아간다.
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  setTimeout(() => {
-    if (isAndroid) window.location.href = GEMINI_ANDROID_INTENT;
-    else window.open(GEMINI_WEB_URL, '_blank', 'noopener');
-  }, 400);  // 토스트가 잠깐 보이도록
+  // (v26 후속) 일반 https 링크로 연다 — 안드로이드는 이 링크를 Google 앱의 Gemini 화면으로 넘긴다(실기기 확인).
+  // ⚠ intent 로 package=com.google.android.apps.bard 를 지정하지 말 것: 그 앱엔 링크를 받는 화면이 없어
+  //   매번 Play 스토어 페이지가 뜬다(2026-11-28 실기기). 앱 지정 없이 두면 구조가 바뀌어도 최소 웹으로 열린다.
+  setTimeout(() => window.open(GEMINI_WEB_URL, '_blank', 'noopener'), 400);  // 토스트가 잠깐 보이도록
 }
 
 // Gemini 에서 돌아오면 PRICE 칸으로 이동

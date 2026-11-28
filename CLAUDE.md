@@ -196,7 +196,10 @@ data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 - **검증**: 인라인 스크립트 `node --check` OK, `sw.js`(LF 변환) `node --check` OK, 다른 모듈(voice/match/export/rules/ai.js)에 삭제 함수 참조 없음 확인. **폰 실기 테스트는 배포 후 사용자 확인 필요**(Gemini 앱이 열리는지, 복사·붙여넣기, 돌아왔을 때 PRICE 포커스).
 - 계획서: `docs/improve-plan_gemini-price_20261128.md`
 - **후속 문제(2026-11-28 실기기)**: VGT Price 를 누를 때마다 Gemini 의 **Play 스토어 페이지**(Uninstall/Open)가 먼저 뜸 → Open 을 눌러야 앱이 열림. 원인: intent 에 `package=com.google.android.apps.bard` 를 지정했지만 Gemini 앱에는 `https://gemini.google.com/app` 를 받는 BROWSABLE 화면이 없어, Chrome 이 대상 화면을 못 찾고 해당 패키지의 스토어 페이지로 보냄(앱 설치 여부와 무관). Chrome intent 는 BROWSABLE 화면만 띄울 수 있어 런처 실행(MAIN/LAUNCHER)도 불가.
-  - 대응 PoC: `app/gemini-link-test.html`(앱 미연결) — A 공유하기(Web Share) / B 일반 링크 / C 패키지 없는 intent / D Google 앱 패키지 intent / E 현재 방식(비교). 실기기 결과로 `openGeminiPrice()` 방식 확정 예정.
+  - 대응 PoC: `app/gemini-link-test.html`(앱 미연결) — A 공유하기(Web Share) / B 일반 링크 / C 패키지 없는 intent / D Google 앱 패키지 intent / E 현재 방식(비교).
+  - **실기기 결과**(Chrome 브라우저): A 열리지만 앱 선택+Share 2번 탭 필요 / **B·C·D 모두 정상, 결과 동일**(Play 스토어 없이 바로 열림) / E Play 스토어. 열린 화면 캡처 파일명이 `…_Google.jpg` → 이 폰의 Gemini 는 **Google 앱(`com.google.android.googlequicksearchbox`) 안에서** 동작, `apps.bard` 는 링크를 받는 화면이 없는 껍데기라 E 가 실패한 것.
+  - **결정: B(일반 https 링크)** — 가장 단순, 모든 기기 공통, 구글이 앱 구조를 바꿔도 최소 웹으로 열림. C 는 B 와 같은데 안드로이드 전용, D 는 Google 앱 고정이라 구조 변경 시 E 처럼 깨질 수 있어 기각. `openGeminiPrice()` 에서 intent 분기·`GEMINI_ANDROID_INTENT` 삭제, 모든 기기 `window.open('https://gemini.google.com/app')`. PoC 페이지 삭제.
+  - ⚠ 남은 확인: 홈 화면 설치 PWA(standalone)에서도 Google 앱 Gemini 로 열리는지(테스트는 Chrome 탭에서 수행).
 
 ### v25 변경 (2026-11-27, 사진 분석 제거 → 음성 입력)
 
@@ -241,7 +244,6 @@ app/
 ├── match.js          ← 자동완성 + (v25) VOICE MATCHING
 ├── export.js / sw.js / manifest.json / icon-*
 ├── voice-test.html   ← PoC 테스트 페이지(앱 미연결, 실기기 확인 후 삭제 예정)
-├── gemini-link-test.html ← (v26 후속) Gemini 열기 방식 PoC(앱 미연결, 확정 후 삭제 예정)
 └── data/match_tree.json, shaft_index.json
 ```
 
@@ -493,7 +495,7 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 
 ### 회귀 방지 메모
 - **(v26) Gemini 질문문은 짧게 유지할 것** — 사용자 Gemini 가 “중고시세” 키워드로 스킬을 자동 적용한다. 스킬 지시문을 앱에 복제하면 스킬 수정 시 두 곳이 어긋난다. 키워드(`중고시세`)를 바꾸면 Gemini 쪽 트리거도 확인.
-- **(v26) intent URL 에 `S.browser_fallback_url` 을 넣지 말 것** — Gemini 미설치 시 현재 PWA 페이지가 그 URL 로 이동해 입력 중인 Edit 폼이 사라진다. 미설치 시엔 Play 스토어로 가는 기본 동작이 안전.
+- **(v26) Gemini 는 일반 https 링크(`https://gemini.google.com/app`)로 열 것 — intent 로 앱 패키지를 지정하지 말 것.** `package=com.google.android.apps.bard` 는 매번 Play 스토어 페이지를 띄웠다(Gemini 실체가 Google 앱 안에 있음). intent 를 다시 쓰게 되더라도 `S.browser_fallback_url` 은 넣지 말 것(미설치 시 PWA 페이지가 이동해 Edit 폼이 사라짐).
 - **(v26) Gemini 앱에 질문을 미리 채워 여는 공식 URL 파라미터는 없음** — 그래서 복사→붙여넣기. 클립보드 API 는 HTTPS(라이브 github.io)에서만 동작하므로 `http://IP:8080` 테스트에서는 예비 방식으로 동작하거나 실패할 수 있다.
 - **(v25) 음성 오인식이 새로 보이면 `rules.js` `VOICE.sttAlias`(용어)·`koBrandAlias`(한글 브랜드)에 추가** — 앱 내 매칭 전용이고 Claude에는 받아쓴 원문을 그대로 보낸다. 실제 받아쓰기는 [음성 기록 복사]의 `alts`로 확인. 별칭은 정규식이라 짧은 한글(예: "핑")은 공백 경계로 묶을 것(다른 단어 속 오탐).
 - **(v25) 음성 매칭 함수는 `ctx={type,brand,model}`를 받는 순수 함수** — 확인 화면 상태(`VS`)를 match.js 에서 참조하지 말 것. 모델 후보는 브랜드, 샤프트 후보는 브랜드+모델(표기 변형 합산)로 좁힌다.
