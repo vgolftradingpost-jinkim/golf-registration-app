@@ -23,12 +23,12 @@
 
 ---
 
-## 앱 구조 (index.html) — v25 기준
+## 앱 구조 (index.html) — v26 기준
 - **Screen 1 (Input):** Club Type 선택 → **🎤 음성 입력(기본)** 또는 ⌨️ 직접 입력. 음성: 한 문장 → Claude 해석 → DB 검증 → 확인 화면(틀린 필드만 후보 버튼/필드만 다시 말하기/자판) → Edit. (v25에서 사진 촬영·AI 사진 분석 **전량 제거**. 내부 ID `screen-capture`/`nav-capture`/`capture-type`는 유지)
-- **Screen 2 (Edit):** 입력 결과 편집 + VGT Price 인앱 조회 + eBay 링크 + 저장
+- **Screen 2 (Edit):** 입력 결과 편집 + VGT Price(→ Gemini 앱으로 시세 질문 넘기기) + 저장. (v26에서 VGT Store 인앱 조회·eBay 링크 **삭제**)
 - **Screen 3 (List):** 등록 목록 + CSV/XLSX 내보내기
 - **API:** `callClaudeText()`(ai.js) → `https://api.anthropic.com/v1/messages` 직접 호출, **텍스트만** 전송(max_tokens 900). 후보 목록 블록은 프롬프트 캐싱. 모델 오류(404) 시 `CLAUDE_DEFAULT_MODEL`로 1회 재시도 + 설정값 교체
-- **VGT Price:** `triggerMarketSearch()` → corsproxy.io 경유 → golftradingpost.ca
+- **VGT Price (v26):** `openGeminiPrice()` → `TITLE\nSPEC\n중고시세` 를 클립보드 복사 → Gemini 앱 실행(안드로이드 intent, 그 외 웹) → 돌아오면 PRICE 칸 포커스. 시세 판단은 사용자 Gemini 의 스킬(“중고시세” 키워드로 자동 적용)이 담당, 가격은 수동 입력
 
 ---
 
@@ -85,7 +85,9 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
-## 현재 상태 (v25, 2026-11-27) — **사진 분석 제거 → 음성 입력 전환** (한 문장 + Claude 해석 + 확인 화면, 아래 v25 변경 참조)
+## 현재 상태 (v26, 2026-11-28) — **VGT Price 단순화: 인앱 VGT 조회·eBay 삭제 → Gemini 앱으로 시세 질문 넘기기** (아래 v26 변경 참조)
+
+## 이전 상태 (v25, 2026-11-27) — **사진 분석 제거 → 음성 입력 전환** (한 문장 + Claude 해석 + 확인 화면, 아래 v25 변경 참조)
 
 ## 이전 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
 
@@ -182,6 +184,17 @@ app/
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 ```
+
+### v26 변경 (2026-11-28, VGT Price → Gemini 앱으로 넘기기)
+- **배경**: v22 프록시 폴백 체인(cors.sh / corsproxy / allorigins)이 2026-11-28 기준 **3개 모두 실패**(`cors.sh:Failed to fetch / corsproxy:HTTP 401 / allorigins:Failed to fetch`) → VGT Store 조회 불능. 사용자는 이미 Gemini 유료 앱의 시세 스킬(“중고시세/중고가격” 단어가 있으면 자동 적용)로 시세를 잘 확인하고 있어, 인앱 조회를 유지하지 않고 Gemini 로 넘기는 단순 구조로 결정. V-GOLF 링크·eBay 링크는 불필요(사용자 결정).
+- **검토 후 기각한 안**: ① Claude API 웹검색(건당 약 $0.05~0.15) ② Gemini API + Google 검색 grounding(구독 크레딧 연동 가능하나 결제 계정·API 키 설정 필요) ③ Shopify Storefront API 로 VGT 매물 조회. → 모두 “심플하게” 요구로 보류.
+- **`app/index.html`**
+  - 버튼 라벨 `VGT Price`·id `btn-market-search` 는 **유지**, `onclick` 만 `openGeminiPrice()` 로 교체.
+  - 신규: `buildGeminiPriceQuery()`(TITLE + SPEC + `중고시세`, 줄바꿈 구분), `copyText()`(Clipboard API → 실패 시 `execCommand('copy')` 예비), `openGeminiPrice()`(복사 → 토스트 → 400ms 후 안드로이드 `intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.apps.bard;end`, 그 외 `window.open('https://gemini.google.com/app')`), `visibilitychange` 핸들러(돌아오면 PRICE 칸 스크롤·포커스).
+  - 삭제: `MARKET_PROXIES`·`fetchViaProxies()`·`triggerMarketSearch()`·`buildMarketQuery()`·`triggerEbaySearch()`, `#market-search-panel` HTML, `.market-*`/`.vgt-*`/`.btn-ebay-inline` CSS, `resetEditForm()` 의 패널 리셋 3줄.
+- **`app/sw.js`**: 캐시 우회 목록에서 `corsproxy.io`·`proxy.cors.sh`·`api.allorigins.win`·`golftradingpost.ca` 제거 → `api.anthropic.com` 만. `CACHE_VERSION` 은 push.bat 이 갱신.
+- **검증**: 인라인 스크립트 `node --check` OK, `sw.js`(LF 변환) `node --check` OK, 다른 모듈(voice/match/export/rules/ai.js)에 삭제 함수 참조 없음 확인. **폰 실기 테스트는 배포 후 사용자 확인 필요**(Gemini 앱이 열리는지, 복사·붙여넣기, 돌아왔을 때 PRICE 포커스).
+- 계획서: `docs/improve-plan_gemini-price_20261128.md`
 
 ### v25 변경 (2026-11-27, 사진 분석 제거 → 음성 입력)
 
@@ -476,6 +489,9 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
+- **(v26) Gemini 질문문은 짧게 유지할 것** — 사용자 Gemini 가 “중고시세” 키워드로 스킬을 자동 적용한다. 스킬 지시문을 앱에 복제하면 스킬 수정 시 두 곳이 어긋난다. 키워드(`중고시세`)를 바꾸면 Gemini 쪽 트리거도 확인.
+- **(v26) intent URL 에 `S.browser_fallback_url` 을 넣지 말 것** — Gemini 미설치 시 현재 PWA 페이지가 그 URL 로 이동해 입력 중인 Edit 폼이 사라진다. 미설치 시엔 Play 스토어로 가는 기본 동작이 안전.
+- **(v26) Gemini 앱에 질문을 미리 채워 여는 공식 URL 파라미터는 없음** — 그래서 복사→붙여넣기. 클립보드 API 는 HTTPS(라이브 github.io)에서만 동작하므로 `http://IP:8080` 테스트에서는 예비 방식으로 동작하거나 실패할 수 있다.
 - **(v25) 음성 오인식이 새로 보이면 `rules.js` `VOICE.sttAlias`(용어)·`koBrandAlias`(한글 브랜드)에 추가** — 앱 내 매칭 전용이고 Claude에는 받아쓴 원문을 그대로 보낸다. 실제 받아쓰기는 [음성 기록 복사]의 `alts`로 확인. 별칭은 정규식이라 짧은 한글(예: "핑")은 공백 경계로 묶을 것(다른 단어 속 오탐).
 - **(v25) 음성 매칭 함수는 `ctx={type,brand,model}`를 받는 순수 함수** — 확인 화면 상태(`VS`)를 match.js 에서 참조하지 말 것. 모델 후보는 브랜드, 샤프트 후보는 브랜드+모델(표기 변형 합산)로 좁힌다.
 - **(v25) 앞부분 일치는 3글자 이상만** — 2글자("gl")를 인정하면 브랜드 GLOBERIDE 같은 오탐이 난다(2차 테스트). 문장 매칭 임계 0.84, 필드 재입력 자동 확정 0.9(2위와 0.05 이상 차), 노랑 표시 0.6, 그 미만은 덮어쓰지 않음.
@@ -491,8 +507,8 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - **(v23) TITLE 세그먼트에서 웨지 번호 판정은 두 글자(PW/AW/SW/GW/LW)만** — 단독 `S`/`A`는 flex 세그먼트. 저장 데이터 변환 첫 구현에서 flex `S`를 SW로 오인한 버그가 있었음(단위 테스트로 발견). `normalizeIronNumber()`는 단독 P/A/S/G를 웨지로 받지만 이는 **번호 입력값 전용**.
 - **(v23) Single Iron 후보가 이상할 때**: `MATCH.tree['Single Iron']` 존재 여부 → 없으면 JSON이 v23 이전(배포/SW 캐시 확인). 후보 뒤쪽은 Iron Set 보조 후보(정상).
 - **(v23) 기존 Etc 항목이 안 바뀌었을 때**: `localStorage.golf_migration_v23` 확인 — `converted` 건수 / `restored:true`(복원함) / 없음(백업 실패로 보류 → 용량 정리 후 재실행). 맨숫자(`… / 7 / …`)만 있는 항목은 의도적으로 비대상.
-- **(v22) VGT 조회가 실패하면 앱 코드보다 프록시 정책 변경을 먼저 의심할 것**. 확인 순서: ① 브라우저 콘솔의 `VGT proxy failed:` 로그로 어느 프록시가 무슨 코드로 죽었는지 확인 ② 해당 프록시 URL을 직접 열어 응답 본문 확인(대개 403/401 + 안내 메시지) ③ 프록시 없이 직접 호출은 **항상 CORS 로 막히는 게 정상**이므로 이걸로 판단하지 말 것.
-- **(v22) 프록시를 추가·교체할 때는 반드시 두 곳을 함께 고칠 것**: `app/index.html` 의 `MARKET_PROXIES` 배열 + `app/sw.js` 의 캐시 우회 `if` 목록. SW 우회 목록에 없으면 그 프록시는 SW 에 가로채여 **원인 표시 없이 `Failed to fetch`** 로만 죽는다(v22 조사에서 실제로 겪음).
+- ~~(v26에서 VGT 조회 삭제 — 해당 없음)~~ **(v22) VGT 조회가 실패하면 앱 코드보다 프록시 정책 변경을 먼저 의심할 것**. 확인 순서: ① 브라우저 콘솔의 `VGT proxy failed:` 로그로 어느 프록시가 무슨 코드로 죽었는지 확인 ② 해당 프록시 URL을 직접 열어 응답 본문 확인(대개 403/401 + 안내 메시지) ③ 프록시 없이 직접 호출은 **항상 CORS 로 막히는 게 정상**이므로 이걸로 판단하지 말 것.
+- ~~(v26에서 프록시 삭제 — 해당 없음, 단 외부 API 를 새로 부를 때 SW 우회 목록 함정은 여전히 유효)~~ **(v22) 프록시를 추가·교체할 때는 반드시 두 곳을 함께 고칠 것**: `app/index.html` 의 `MARKET_PROXIES` 배열 + `app/sw.js` 의 캐시 우회 `if` 목록. SW 우회 목록에 없으면 그 프록시는 SW 에 가로채여 **원인 표시 없이 `Failed to fetch`** 로만 죽는다(v22 조사에서 실제로 겪음).
 - Code Review 본문: `docs/code_review_20260530.md`
 - Flex/브랜드/타입 규칙 변경 시 **반드시 `app/rules.js`와 `docs/data_analysis.md §7-3` 동시 수정**
 - **(v21) TITLE의 flex 표기를 바꿀 때**: `app/rules.js`의 `titleFlexLabel()`·`TITLE_FLEX_LABEL`·`TITLE_FLEX_OMIT` **한 곳만** 수정하면 생성(`regenerateFields`)·Export(`exportTitle`)·편집 모달(`saveEditModal`)에 동시 반영. `index.html`에 조건식을 다시 인라인으로 넣지 말 것(과거 이 인라인 조건이 규칙 이원화의 원인이었음).

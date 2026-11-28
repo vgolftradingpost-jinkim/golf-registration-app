@@ -1,5 +1,5 @@
 // 앱 코드 변경 시 버전 번호를 올려주세요 (캐시 자동 갱신)
-const CACHE_VERSION = '20261127-1739';
+const CACHE_VERSION = '20261128-1151';
 const CACHE_NAME = `golf-reg-${CACHE_VERSION}`;
 const ASSETS = [
   './',
@@ -41,11 +41,8 @@ self.addEventListener('fetch', e => {
   // (v22) VGT 조회 프록시는 전부 여기에 있어야 한다.
   // 목록에 없으면 SW 가 가로채고, 실패 시 caches.match(undefined) 를 돌려줘
   // 브라우저에는 "Failed to fetch" 로만 보인다 — 프록시 추가 시 반드시 함께 갱신.
-  if (url.includes('api.anthropic.com') ||
-      url.includes('corsproxy.io') ||
-      url.includes('proxy.cors.sh') ||
-      url.includes('api.allorigins.win') ||
-      url.includes('golftradingpost.ca')) return;
+  // (v26) VGT 조회·프록시 삭제 → 우회 목록은 Claude API 만. 외부 API 를 새로 부를 땐 여기에 추가할 것.
+  if (url.includes('api.anthropic.com')) return;
 
   e.respondWith(
     fetch(e.request)

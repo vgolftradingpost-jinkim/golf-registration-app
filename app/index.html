@@ -132,21 +132,6 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 /* API Key modal */
 .apikey-input{font-family:monospace;font-size:13px;letter-spacing:1px}
 
-/* Market Search Panel (VGT Store + eBay) */
-.market-panel{margin-top:10px;padding:12px;background:#f8f9fa;border-radius:10px;border:1px solid var(--border)}
-.market-panel-header{font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px;display:flex;align-items:center;gap:5px}
-.market-query-label{font-size:11px;color:var(--text-light);margin-bottom:8px;word-break:break-all;background:#fff;padding:5px 8px;border-radius:6px;border:1px solid var(--border)}
-.vgt-item{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 10px;background:#fff;border-radius:8px;margin-bottom:5px;border:1.5px solid #c8e6c9;gap:8px;cursor:pointer;text-decoration:none;transition:.15s}
-.vgt-item:active{transform:scale(.98)}
-.vgt-item-title{font-size:12px;color:var(--text);line-height:1.4;flex:1}
-.vgt-item-price{font-size:13px;font-weight:800;color:var(--primary);white-space:nowrap}
-.vgt-loading{font-size:12px;color:var(--text-light);padding:8px 0;display:flex;align-items:center;gap:6px}
-.vgt-mini-spinner{width:14px;height:14px;border:2px solid #ddd;border-top-color:var(--primary-light);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
-.vgt-none{font-size:12px;color:var(--text-light);padding:6px 0;text-align:center}
-.vgt-see-all{display:block;text-align:center;font-size:12px;color:var(--primary);font-weight:600;padding:7px;border:1.5px solid #c8e6c9;border-radius:8px;text-decoration:none;margin-top:6px;background:#fff}
-.btn-ebay-inline{background:#D97757;color:#fff;margin-top:6px;border-radius:8px;padding:10px;font-size:13px;font-weight:700;border:none;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.btn-ebay-inline:active{transform:scale(.97)}
-.market-divider{height:1px;background:var(--border);margin:8px 0}
 
 /* ===== 입력 방식 선택 / 직접 입력 패널 (v13) ===== */
 .input-mode-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -501,29 +486,12 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">
       <button class="btn-sm btn-outline" onclick="regenerateFields()">&#8635; Regenerate</button>
-      <button onclick="triggerMarketSearch()"
+      <button onclick="openGeminiPrice()"
         style="flex:1;padding:10px 12px;font-size:13px;font-weight:700;background:var(--primary);color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:.2s"
         id="btn-market-search">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         VGT Price
       </button>
-    </div>
-
-    <!-- Market Search Panel (hidden until searched) -->
-    <div id="market-search-panel" style="display:none;margin-bottom:10px">
-      <div class="market-panel">
-        <div class="market-panel-header">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          VGT Store Results
-        </div>
-        <div class="market-query-label" id="market-query-label"></div>
-        <div id="vgt-results"></div>
-        <div class="market-divider"></div>
-        <button class="btn-ebay-inline" onclick="triggerEbaySearch()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5h4v14H2V5zm16 0h4v14h-4V5zM8 5h8v14H8V5z"/></svg>
-          Open eBay Canada with this title
-        </button>
-      </div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1025,10 +993,6 @@ function resetEditForm({ effectiveType = FORM_DEFAULTS.type, flex = FORM_DEFAULT
   setToggleVal('tg-handed', STATE.handed);
   setToggleVal('tg-grip',   STATE.grip);
 
-  // Market search panel reset
-  document.getElementById('market-search-panel').style.display = 'none';
-  document.getElementById('vgt-results').innerHTML = '';
-  document.getElementById('market-query-label').textContent = '';
 }
 
 function populateEditForm(aiResult) {
@@ -1095,106 +1059,65 @@ function populateEditForm(aiResult) {
 
 
 /* ================================================================
-   MARKET SEARCH — VGT Store (Shopify) + eBay Canada
+   (v26, 2026-11-28) VGT Price → Gemini 앱으로 시세 질문 넘기기
+   VGT Store 조회(프록시 경유)·eBay 버튼을 삭제하고 단순화.
+   TITLE + SPEC + "중고시세" 를 클립보드에 복사한 뒤 Gemini 앱을 연다.
+   사용자의 Gemini 는 "중고시세/중고가격" 단어가 들어가면 시세 스킬을 자동 적용하므로
+   질문문은 짧게 유지할 것(스킬 지시문을 여기 복제하지 말 것).
+   ⚠ Gemini 앱에 질문을 미리 채워 여는 공식 URL 은 없음 → 복사 후 붙여넣기 방식.
+   ⚠ 클립보드 API 는 HTTPS(라이브 github.io)에서만 동작. http://IP:8080 에서는 예비 방식 사용.
    ================================================================ */
-/* (v15) 조회 쿼리 — BRAND TYPE MODEL 세 항목만 공백 연결 */
-function buildMarketQuery() {
-  const brand = document.getElementById('f-brand').value.trim();
-  const type  = document.getElementById('f-type').value.trim();
-  const model = document.getElementById('f-model').value.trim();
-  return [brand, type, model].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+const GEMINI_WEB_URL = 'https://gemini.google.com/app';
+const GEMINI_ANDROID_INTENT = 'intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.apps.bard;end';
+let geminiPricePending = false;
+
+function buildGeminiPriceQuery() {
+  const title = document.getElementById('f-title').value.trim();
+  const spec  = document.getElementById('f-spec').value.trim();
+  if (!title) return '';
+  return [title, spec, '중고시세'].filter(Boolean).join('\n');
 }
 
-/* ================================================================
-   (v22, 2026-08-27) VGT 조회 프록시 폴백 체인
-   corsproxy.io 가 익명(키 없는) 레거시 URL 지원을 중단해
-   403 keyless_legacy_url 로 조회가 전면 실패한 사고 대응.
-   Shopify suggest.json 은 CORS 헤더를 주지 않으므로 프록시는 계속 필요하다.
-   ⚠ 프록시를 추가/교체할 때는 이 배열 한 곳만 수정할 것.
-     동시에 app/sw.js 의 캐시 우회 목록에도 도메인을 넣어야 한다
-     (우회 목록에 없으면 SW 가 가로채 "Failed to fetch" 로 죽는다).
-   ================================================================ */
-const MARKET_PROXIES = [
-  { name: 'cors.sh',    timeout:  8000, build: u => 'https://proxy.cors.sh/' + u },
-  { name: 'corsproxy',  timeout:  8000, build: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
-  { name: 'allorigins', timeout: 20000, build: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) }
-];
-
-/* 프록시를 순서대로 시도해 첫 성공 응답을 돌려준다.
-   200 이어도 JSON 이 아니거나 Shopify 형식이 아니면 실패로 보고 다음 프록시로 넘어간다
-   (프록시가 에러 HTML 을 200 으로 주는 경우 방어). */
-async function fetchViaProxies(targetUrl) {
-  const tried = [];
-  for (const p of MARKET_PROXIES) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), p.timeout);
-    try {
-      const resp = await fetch(p.build(targetUrl), { signal: controller.signal });
-      clearTimeout(timer);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const text = await resp.text();
-      let data;
-      try { data = JSON.parse(text); }
-      catch (e) { throw new Error('JSON 아님'); }
-      if (!data || !data.resources) throw new Error('형식 불일치');
-      return { data, via: p.name, tried };
-    } catch (err) {
-      clearTimeout(timer);
-      const msg = (err.name === 'AbortError') ? 'timeout' : err.message;
-      tried.push(p.name + ':' + msg);
-      console.warn('VGT proxy failed:', p.name, msg);
-    }
-  }
-  throw new Error(tried.join(' / '));
-}
-
-async function triggerMarketSearch() {
-  const searchQ = buildMarketQuery();
-  if (!searchQ) { toast('BRAND/MODEL을 먼저 입력해 주세요.', true); return; }
-
-  const panel      = document.getElementById('market-search-panel');
-  const resultsEl  = document.getElementById('vgt-results');
-  const queryLabel = document.getElementById('market-query-label');
-
-  panel.style.display = 'block';
-  queryLabel.textContent = '검색: ' + searchQ;
-  resultsEl.innerHTML = `<div class="vgt-loading"><div class="vgt-mini-spinner"></div>VGT Store 조회 중...</div>`;
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  const shopifyUrl = `https://golftradingpost.ca/search/suggest.json?q=${encodeURIComponent(searchQ)}&resources[type]=product&resources[limit]=6`;
-
+async function copyText(text) {
   try {
-    // (v22) 단일 프록시 → 폴백 체인. 예비 경로로 넘어가면 라벨에 표시한다.
-    const { data, via } = await fetchViaProxies(shopifyUrl);
-    if (via !== MARKET_PROXIES[0].name) {
-      queryLabel.textContent = '검색: ' + searchQ + ' · 예비 경로(' + via + ')';
-    }
-    const products = data?.resources?.results?.products || [];
-
-    if (products.length === 0) {
-      resultsEl.innerHTML = `<div class="vgt-none">VGT Store에 일치하는 상품이 없습니다.</div>`;
-    } else {
-      resultsEl.innerHTML = products.map(p => {
-        const rawPrice = parseFloat(p.price);
-        const price    = isNaN(rawPrice) ? '' :
-          ('$' + (rawPrice > 1000 ? (rawPrice / 100).toFixed(0) : rawPrice.toFixed(0)));
-        const url = 'https://golftradingpost.ca' + (p.url || '/products/' + p.handle);
-        return `<a class="vgt-item" href="${escHtml(url)}" target="_blank" rel="noopener">
-          <div class="vgt-item-title">${escHtml(p.title)}</div>
-          ${price ? `<div class="vgt-item-price">${price}</div>` : ''}
-        </a>`;
-      }).join('');
-    }
-    const enc = encodeURIComponent(searchQ);
-    resultsEl.innerHTML += `<a class="vgt-see-all" href="https://golftradingpost.ca/search?q=${enc}" target="_blank" rel="noopener">VGT Store 전체 검색 결과 보기 →</a>`;
-
-  } catch(err) {
-    console.warn('VGT search error:', err);
-    const enc = encodeURIComponent(searchQ);
-    resultsEl.innerHTML = `
-      <div class="vgt-none">조회 실패 (${escHtml(err.message)})</div>
-      <a class="vgt-see-all" href="https://golftradingpost.ca/search?q=${enc}" target="_blank" rel="noopener">🔍 VGT Store에서 직접 검색 →</a>`;
-  }
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) { console.warn('clipboard API failed:', e); }
+  // 예비 방식 (비보안 컨텍스트 / 권한 거부)
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { console.warn('execCommand copy failed:', e); return false; }
 }
+
+async function openGeminiPrice() {
+  const q = buildGeminiPriceQuery();
+  if (!q) { toast('TITLE이 비어 있습니다 — 먼저 항목을 입력해 주세요.', true); return; }
+  const copied = await copyText(q);
+  toast(copied ? '복사됨 — Gemini에 길게 눌러 붙여넣으세요' : '복사 실패 — Gemini에서 직접 입력해 주세요', !copied);
+  geminiPricePending = true;
+  // 안드로이드: intent 로 Gemini 앱 직접 실행(미설치 시 Play 스토어). 그 외: 웹 새 탭.
+  // ⚠ intent 에 browser_fallback_url 을 넣지 말 것 — 미설치 시 현재 페이지가 이동해 입력 중인 폼이 날아간다.
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  setTimeout(() => {
+    if (isAndroid) window.location.href = GEMINI_ANDROID_INTENT;
+    else window.open(GEMINI_WEB_URL, '_blank', 'noopener');
+  }, 400);  // 토스트가 잠깐 보이도록
+}
+
+// Gemini 에서 돌아오면 PRICE 칸으로 이동
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !geminiPricePending) return;
+  geminiPricePending = false;
+  const el = document.getElementById('f-price');
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => { try { el.focus(); el.select(); } catch (e) {} }, 300);
+});
 
 
 function escHtml(s) {
@@ -1324,17 +1247,6 @@ function fillTypeSelects() {
 document.addEventListener('DOMContentLoaded', fillTypeSelects);
 /* (v25) 음성 입력이 기본 입력 방식 — voice.js 는 외부 defer 스크립트라 DOMContentLoaded 에서 초기화 */
 document.addEventListener('DOMContentLoaded', () => { if (typeof initVoice === 'function') initVoice(); setInputMode('voice'); });
-
-/* ================================================================
-   EBAY SEARCH — TITLE 필드 내용 그대로 ("/" 포함) ebay.ca 새 탭 열기
-   ================================================================ */
-function triggerEbaySearch() {
-  const searchQ = buildMarketQuery();  // (v15) BRAND TYPE MODEL
-  if (!searchQ) { toast('BRAND/MODEL을 먼저 입력해 주세요.', true); return; }
-  const enc     = encodeURIComponent(searchQ + ' used');  // BRAND TYPE MODEL + " used"
-  const ebayUrl = `https://www.ebay.ca/sch/i.html?_nkw=${enc}&_sop=15&LH_ItemCondition=3000`;
-  window.open(ebayUrl, '_blank', 'noopener');
-}
 
 /* ================================================================
    REGENERATE TITLE & SPEC
