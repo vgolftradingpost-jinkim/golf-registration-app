@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini 열기 테스트</title>
+<!-- (v26 후속, 2026-11-28) VGT Price → Gemini 열기 방식 비교용 PoC. 앱 미연결. 결과 확인 후 삭제 예정 -->
+<style>
+  :root{--primary:#2d6a4f;--border:#dee2e6;--text:#212529;--light:#6c757d}
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;padding:16px;color:var(--text);background:#f5f6f7}
+  h1{font-size:18px;color:var(--primary);margin:0 0 4px}
+  .sub{font-size:12px;color:var(--light);margin-bottom:14px;line-height:1.5}
+  label{font-size:12px;font-weight:700;color:var(--light)}
+  textarea{width:100%;height:96px;font-size:14px;padding:10px;border:1.5px solid var(--border);border-radius:10px;margin:4px 0 14px;font-family:inherit}
+  .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+  .card h2{font-size:15px;margin:0 0 4px}
+  .card p{font-size:12px;color:var(--light);margin:0 0 10px;line-height:1.5;word-break:break-all}
+  button{width:100%;padding:12px;font-size:14px;font-weight:700;border:none;border-radius:10px;background:var(--primary);color:#fff}
+  button:active{transform:scale(.98)}
+  button.base{background:#868e96}
+  #log{background:#212529;color:#c3fae8;font-family:monospace;font-size:12px;padding:10px;border-radius:10px;min-height:80px;white-space:pre-wrap;margin-top:6px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#212529;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;max-width:90%}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<h1>Gemini 열기 테스트</h1>
+<div class="sub">각 버튼을 눌러 보고 <b>Play 스토어를 거치지 않고 Gemini 앱이 바로 열리는지</b> 확인해 주세요.<br>
+B~E는 질문을 클립보드에 복사한 뒤 엽니다 (Gemini에서 길게 눌러 붙여넣기). A는 공유 창에서 Gemini를 고르면 질문이 바로 들어갑니다.</div>
+
+<label>질문 (TITLE / SPEC / 중고시세)</label>
+<textarea id="q">Mizuno Iron Set / JPX850 / 7pcs / Lefty / R
+N.S.PRO 950 GH Steel shaft, Regular-flex, 7pcs(#4,5,6,7,8,9,P), Men's left-handed
+중고시세</textarea>
+
+<div class="card">
+  <h2>A. 공유하기 (Web Share)</h2>
+  <p>안드로이드 공유 창 → Gemini 선택. 붙여넣기 불필요(목록에 Gemini가 있다면).</p>
+  <button onclick="testA()">A 테스트</button>
+</div>
+
+<div class="card">
+  <h2>B. 일반 링크</h2>
+  <p>https://gemini.google.com/app 새 창으로 열기</p>
+  <button onclick="testB()">B 테스트</button>
+</div>
+
+<div class="card">
+  <h2>C. intent (앱 지정 없음)</h2>
+  <p>intent://gemini.google.com/app#Intent;scheme=https;action=android.intent.action.VIEW;end</p>
+  <button onclick="testC()">C 테스트</button>
+</div>
+
+<div class="card">
+  <h2>D. intent (Google 앱 지정)</h2>
+  <p>package=com.google.android.googlequicksearchbox</p>
+  <button onclick="testD()">D 테스트</button>
+</div>
+
+<div class="card">
+  <h2>E. 현재 방식 (비교용)</h2>
+  <p>package=com.google.android.apps.bard → 지금 Play 스토어가 뜨는 방식</p>
+  <button class="base" onclick="testE()">E 테스트</button>
+</div>
+
+<label>기록 (앱이 전환되면 "앱 떠남/복귀"가 찍힘)</label>
+<div id="log"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WEB = 'https://gemini.google.com/app';
+const INTENT_C = 'intent://gemini.google.com/app#Intent;scheme=https;action=android.intent.action.VIEW;end';
+const INTENT_D = 'intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.googlequicksearchbox;end';
+const INTENT_E = 'intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.apps.bard;end';
+
+const q = () => document.getElementById('q').value.trim();
+function log(msg){
+  const t = new Date().toTimeString().slice(0,8);
+  const el = document.getElementById('log');
+  el.textContent = t + '  ' + msg + '\n' + el.textContent;
+}
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2200);
+}
+async function copyText(text){
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } }
+  catch(e){ log('clipboard API 실패: ' + e.message); }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch(e){ return false; }
+}
+async function copyThen(name, fn){
+  const ok = await copyText(q());
+  toast(ok ? '복사됨 — Gemini에 붙여넣으세요' : '복사 실패');
+  log(name + ' 눌림 (복사 ' + (ok ? 'OK' : '실패') + ')');
+  setTimeout(fn, 300);
+}
+
+async function testA(){
+  if (!navigator.share) { log('A: 이 브라우저는 공유(navigator.share) 미지원'); toast('공유 미지원'); return; }
+  log('A 눌림 (공유 창)');
+  try { await navigator.share({ text: q() }); log('A: 공유 완료(대상 앱 선택됨)'); }
+  catch(e){ log('A: 공유 취소/실패 — ' + e.name); }
+}
+function testB(){ copyThen('B', () => window.open(WEB, '_blank', 'noopener')); }
+function testC(){ copyThen('C', () => { window.location.href = INTENT_C; }); }
+function testD(){ copyThen('D', () => { window.location.href = INTENT_D; }); }
+function testE(){ copyThen('E', () => { window.location.href = INTENT_E; }); }
+
+document.addEventListener('visibilitychange', () => {
+  log(document.visibilityState === 'hidden' ? '→ 앱 떠남' : '← 복귀');
+});
+log('준비됨 · UA: ' + (/Android/i.test(navigator.userAgent) ? 'Android' : 'Android 아님') + ' · share: ' + (navigator.share ? '지원' : '미지원'));
+</script>
+</body>
+</html>

@@ -195,6 +195,8 @@ data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 - **`app/sw.js`**: 캐시 우회 목록에서 `corsproxy.io`·`proxy.cors.sh`·`api.allorigins.win`·`golftradingpost.ca` 제거 → `api.anthropic.com` 만. `CACHE_VERSION` 은 push.bat 이 갱신.
 - **검증**: 인라인 스크립트 `node --check` OK, `sw.js`(LF 변환) `node --check` OK, 다른 모듈(voice/match/export/rules/ai.js)에 삭제 함수 참조 없음 확인. **폰 실기 테스트는 배포 후 사용자 확인 필요**(Gemini 앱이 열리는지, 복사·붙여넣기, 돌아왔을 때 PRICE 포커스).
 - 계획서: `docs/improve-plan_gemini-price_20261128.md`
+- **후속 문제(2026-11-28 실기기)**: VGT Price 를 누를 때마다 Gemini 의 **Play 스토어 페이지**(Uninstall/Open)가 먼저 뜸 → Open 을 눌러야 앱이 열림. 원인: intent 에 `package=com.google.android.apps.bard` 를 지정했지만 Gemini 앱에는 `https://gemini.google.com/app` 를 받는 BROWSABLE 화면이 없어, Chrome 이 대상 화면을 못 찾고 해당 패키지의 스토어 페이지로 보냄(앱 설치 여부와 무관). Chrome intent 는 BROWSABLE 화면만 띄울 수 있어 런처 실행(MAIN/LAUNCHER)도 불가.
+  - 대응 PoC: `app/gemini-link-test.html`(앱 미연결) — A 공유하기(Web Share) / B 일반 링크 / C 패키지 없는 intent / D Google 앱 패키지 intent / E 현재 방식(비교). 실기기 결과로 `openGeminiPrice()` 방식 확정 예정.
 
 ### v25 변경 (2026-11-27, 사진 분석 제거 → 음성 입력)
 
@@ -239,6 +241,7 @@ app/
 ├── match.js          ← 자동완성 + (v25) VOICE MATCHING
 ├── export.js / sw.js / manifest.json / icon-*
 ├── voice-test.html   ← PoC 테스트 페이지(앱 미연결, 실기기 확인 후 삭제 예정)
+├── gemini-link-test.html ← (v26 후속) Gemini 열기 방식 PoC(앱 미연결, 확정 후 삭제 예정)
 └── data/match_tree.json, shaft_index.json
 ```
 
