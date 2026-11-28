@@ -1,5 +1,9 @@
 # Golf Club Register App — Workflow & Code Review
 
+> ⚠️ **v25(2026-11-27)부터 사진 촬영·Claude Vision 분석 흐름은 삭제됨.** 아래 2~3장의 Capture/촬영/`callClaudeVision` 설명은 옛 기록이다.
+> 현재 입력 흐름: Club Type 선택 → 🎤 한 문장 음성 → Claude 텍스트 해석 → DB 검증 → 확인 화면 → Edit (`voice.js`/`ai.js`/`match.js`), 또는 ⌨️ 직접 입력.
+> 최신 구조는 `CLAUDE.md` v25 절과 `docs/improve-plan_voice-input_20261127.md` 참조.
+
 > 최초 작성: 2026-04-06 | 최종 업데이트: 2026-04-25 (v11)
 > 분석 대상: `app/index.html` (v9 기준, ~1,637줄 단일 파일 PWA)
 

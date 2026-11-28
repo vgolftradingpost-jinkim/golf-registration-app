@@ -1,5 +1,5 @@
 // 앱 코드 변경 시 버전 번호를 올려주세요 (캐시 자동 갱신)
-const CACHE_VERSION = '20261127-1644';
+const CACHE_VERSION = '20261127-1739';
 const CACHE_NAME = `golf-reg-${CACHE_VERSION}`;
 const ASSETS = [
   './',
@@ -11,6 +11,7 @@ const ASSETS = [
   './ai.js',
   './export.js',
   './match.js',
+  './voice.js',   // (v25) 음성 입력
   './data/match_tree.json',
   './data/shaft_index.json'
 ];

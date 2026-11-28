@@ -23,11 +23,11 @@
 
 ---
 
-## 앱 구조 (index.html)
-- **Screen 1 (Capture):** Head1/Head2/Shaft1/Shaft2 사진 촬영 → AI 분석
-- **Screen 2 (Edit):** AI 결과 편집 + VGT Price 인앱 조회 + eBay 링크 + 저장
-- **Screen 3 (List):** 등록 목록 + CSV 내보내기
-- **API:** `callClaudeVision()` → `https://api.anthropic.com/v1/messages` 직접 호출 (max_tokens: 1024)
+## 앱 구조 (index.html) — v25 기준
+- **Screen 1 (Input):** Club Type 선택 → **🎤 음성 입력(기본)** 또는 ⌨️ 직접 입력. 음성: 한 문장 → Claude 해석 → DB 검증 → 확인 화면(틀린 필드만 후보 버튼/필드만 다시 말하기/자판) → Edit. (v25에서 사진 촬영·AI 사진 분석 **전량 제거**. 내부 ID `screen-capture`/`nav-capture`/`capture-type`는 유지)
+- **Screen 2 (Edit):** 입력 결과 편집 + VGT Price 인앱 조회 + eBay 링크 + 저장
+- **Screen 3 (List):** 등록 목록 + CSV/XLSX 내보내기
+- **API:** `callClaudeText()`(ai.js) → `https://api.anthropic.com/v1/messages` 직접 호출, **텍스트만** 전송(max_tokens 900). 후보 목록 블록은 프롬프트 캐싱. 모델 오류(404) 시 `CLAUDE_DEFAULT_MODEL`로 1회 재시도 + 설정값 교체
 - **VGT Price:** `triggerMarketSearch()` → corsproxy.io 경유 → golftradingpost.ca
 
 ---
@@ -85,9 +85,9 @@ Hybrid Women: 2H=19.5, 3H=21.5, 4H=24.0, 5H=26.5, 6H=29.5, 7H=32.0
 
 ---
 
-## 진행 중 (v25, 2026-11-27) — 음성 입력 전환 **Phase 1(PoC)**: 테스트 전용 `app/voice-test.html` 추가(앱 화면·`sw.js` ASSETS 미연결, 앱 코드 무변경). 구조 확정: Type 직접 선택 → 한 문장 음성 → Claude 해석 → DB 검증 → 확인 화면에서 틀린 필드만 단계별 재입력. 계획·진행 기록: `docs/improve-plan_voice-input_20261127.md` · PoC v2(1차 실기기 결과 반영) 2026-11-27
+## 현재 상태 (v25, 2026-11-27) — **사진 분석 제거 → 음성 입력 전환** (한 문장 + Claude 해석 + 확인 화면, 아래 v25 변경 참조)
 
-## 현재 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
+## 이전 상태 (v24, 2026-11-27) — 매칭 마스터 통째 교체: Shopify 상품 export(2026_11.xlsx) 기반 9,181행, 브랜드·모델 표기 정규화 (아래 v24 변경 참조)
 
 ## 이전 상태 (v23, 2026-11-27) — Single Iron 타입 도입: 매칭 데이터 Etc 재분류 + 앱 로직 + 폰 저장 데이터 일괄 변환 (아래 v23 변경 참조)
 
@@ -181,6 +181,52 @@ app/
 └── icon-*.png/svg
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
+```
+
+### v25 변경 (2026-11-27, 사진 분석 제거 → 음성 입력)
+
+대대적 업그레이드 1단계. 계획·PoC 실기기 결과·진행 기록 전문: `docs/improve-plan_voice-input_20261127.md`
+
+**사용자 확정 사항**: 폰 Android(Chrome) · 구조 = **한 문장 + Claude 해석 기본, 확인 화면에서 틀린 필드만 단계별(DB 후보) 수정** · Type은 음성 전에 직접 선택 · ⌨️ 직접 입력 유지 · PoC 먼저 · 인식 언어 기본 한국어
+
+**PoC(`app/voice-test.html`, 앱 미연결) 실기기 결과**
+- 1차(en-US, 6건): Claude 전부 실패 — 폰에 저장된 모델 `claude-sonnet-4-20250514`가 2026-06-15 서비스 종료. 로컬 매칭만으로 말한 필드 17/29, 브랜드명이 샤프트로 들어가는 버그, 반복 오인식(wood→route, stiff→Steve 등) 확인
+- 2차(ko-KR + Claude Sonnet 4.6, 8건): **말한 필드 38/40(95%), 8건 중 6건 무수정 확정**, 1건 중간값 약 46초(1차 약 85초), Claude 응답 2.9~3.7초, 1건 약 1.5센트. 놓친 것: 샤프트 재질("스틸 샤프트"→shaft "Steel"), Iron Set 개수("여섯 개"), Wood 문장 끝 번호("5")
+
+**Phase 2 — 사진 기능 제거** (`index.html` 1,934 → 1,759줄)
+- HTML: `#photo-mode-wrap`(촬영 박스 6개·Analyze 버튼), 숨김 file input 6개, `📷 사진으로 분석` 버튼, Edit 썸네일(`preview-0~5`)
+- JS: `STATE.images`, `captureImage`/`onCapture`/`resizeImage`/`updateCaptureStatus`, 사진 라벨용 `onCaptureTypeChange` → 입력 패널 초기화로 교체, `resetCapture`/`resetEditForm`의 사진 부분
+- CSS `.capture-*`, 문구 5곳(헤더·로딩·목록 빈 화면·API 키 안내·하단 탭 Capture→Input)
+- `ai.js`: `callClaudeVision`/`analyzePhotos` 삭제. 저장 데이터에는 사진이 없어 **폰 데이터 변환 불필요**
+
+**Phase 3 — 음성 입력** (PoC 코드를 모듈 구조로 이식 + 2차 결과 개선)
+- `rules.js`: `CLAUDE_DEFAULT_MODEL`·`CLAUDE_MODELS`·`CLAUDE_RETIRED_MODELS`, `VOICE`(기본 언어, 오인식 별칭 `sttAlias`, 한글 브랜드 별칭 `koBrandAlias` 31종, 숫자/한글 개수/알파벳 단어, 노이즈 단어, 플렉스 발음, 번호 Type) — **음성 규칙 단일 소스**
+- `match.js` 하단 "VOICE MATCHING": 발음 정규화 `vSpokenTokens`/`vNameKey`/`vSpokenKeys`, 점수 `vScoreKey`(정확/포함/앞부분≥3글자/가운데≥5글자/편집거리 + 자음 골격), 표기 변형 묶기 `vGroup`, 필드 후보 `vBrandCands`/`vModelCands`/`vShaftCands`(모델 표기 변형의 샤프트 합산), `vRankNames`, DB 검증 `vVerifyName`, 파서(플렉스/도수/번호/pcs/재질/성별·손잡이), 문장 로컬 추정 `vLocalGuess`. 모두 `ctx={type,brand,model}` 인자 — 전역 상태 의존 없음
+- `ai.js`: `callClaudeText`(404 모델 오류 → 기본 모델 재시도·저장값 교체), `handleApiError`(401/429/529/parse/timeout/network), `buildVoicePrompt`(정적 블록=지시+Type별 브랜드·모델 목록 → `cache_control`, 동적 블록=받아쓴 N-best), `parseVoiceTranscript`, `claudePickField`(필드 재입력 시 로컬 확신 < 0.75)
+  - 스키마 추가: `shaft_material`, `iron_pcs`("6pcs(5-P)"), Type별 번호 힌트(Wood/Hybrid 단독 숫자=번호, Wedge 52·56=도수)
+- `voice.js`(신규): 음성 패널(한국어/English, 🎤, 받아쓴 문장 수정, 다시/이어 말하기), 확인 화면(필드 상태색·후보 버튼·필드만 다시 말하기·Men/Women·Right/Left·Graphite/Steel), Claude가 비운 칸은 앱 매칭 추정으로 노랑 채움, 후보 없는 재입력은 **덮어쓰지 않음**(못 알아들음 + [들은 그대로 쓰기]), `voiceContinue()` → `populateEditForm()` 재사용 + Wood/Hybrid 번호 select·Iron Set pcs·Price 반영, 튜닝용 기록 `localStorage.voice_log`(최근 100건, [음성 기록 복사])
+- `index.html`: 음성 패널·확인 카드·CSS, 입력 방식 기본=음성, `setInputMode('voice'|'manual')`, 모델 목록을 `CLAUDE_MODELS`로 채우고 **서비스 종료 모델 자동 교체**(`initModelSetting`), `setModel()`
+- `sw.js`: ASSETS에 `./voice.js` (`CACHE_VERSION`은 push.bat 자동 갱신)
+- 2차 결과 반영: 재질 분리(샤프트 칸의 "Steel" → 재질), pcs, 번호 힌트, 한글 브랜드 별칭, 2글자 앞부분 일치 금지("gl"→GLOBERIDE 오탐), "four to p"→7pcs(4-P)
+
+**검증** (jsdom, SpeechRecognition·fetch·Blob 모킹, 외부 defer 스크립트 실행 순서 재현) **104케이스 전부 PASS**, JS 오류 0, 파일 간 전역 이름 중복 0
+- 사진 식별자 잔존 0 · 로드/기본 음성/종료 모델 교체 · 음성 전체 흐름(Driver: 캐싱 블록·N-best·DB 대표 표기·Edit 자동 채움·TITLE `TaylorMade Driver / Stealth PLUS / 10.5 / Lefty / S`·저장·초기화) · Type별(Wood 3W(16.0), Iron Set 6pcs(5-P)→SPEC #5~P, Wedge 52→도수, Putter Steel→재질·35") · 필드 재입력 · 한국어 문장 앱 매칭 + 1차 영어 6문장 회귀 · 오류(404 재시도, 401→키 창+앱 매칭, JSON 깨짐, 마이크 거부, 미지원) · 회귀(직접 입력, VGT 쿼리, 저장, Export CSV Women+L 정규화, 목록, 편집 모달, v23 변환)
+- 실제 Chrome(headless)로 입력 → 확인 → Edit 화면 렌더링·콘솔 오류 0 확인
+
+**남은 확인(실기기)**: Windows `push.bat` → 폰 PWA 완전 종료 후 재실행 → 실제 클럽 5개 이상 음성 등록. `voice-test.html`은 실기기 확인 후 삭제 여부 결정
+**참고(범위 밖)**: `RULES.brandNormalize`가 `cobra`→`COBRA`로 바꿔 DB 표기(`Cobra`)와 다름 — 음성·직접 입력·옛 사진 경로 모두 Edit에서 `COBRA`로 표시됨. 필요 시 별도 정리
+
+### 새 파일 구조 (v25)
+```
+app/
+├── index.html        ← UI + STATE + 폼 로직 + 직접입력 컨트롤러 + 음성 패널/확인 카드 HTML
+├── rules.js          ← RULES / FORM_DEFAULTS / ... + (v25) CLAUDE_* 모델 상수, VOICE 음성 규칙
+├── ai.js             ← (v25) callClaudeText / buildVoicePrompt / parseVoiceTranscript / claudePickField / handleApiError
+├── voice.js          ← (v25 신규) 음성 입력 화면·확인 화면·Edit 연동·음성 기록
+├── match.js          ← 자동완성 + (v25) VOICE MATCHING
+├── export.js / sw.js / manifest.json / icon-*
+├── voice-test.html   ← PoC 테스트 페이지(앱 미연결, 실기기 확인 후 삭제 예정)
+└── data/match_tree.json, shaft_index.json
 ```
 
 ### v24 변경 (2026-11-27, 매칭 마스터 통째 교체)
@@ -430,7 +476,12 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
-- **(v25) Claude 호출이 전부 실패하면 먼저 폰에 저장된 모델을 의심할 것** — `localStorage.claude_model`에 옛 버전 앱에서 고른 모델이 남는다. 2026-06-15 `claude-sonnet-4-20250514`(Sonnet 4) 서비스 종료 후 그 폰의 사진 분석·음성 해석이 모두 `model: claude-sonnet-4-20250514` 오류로 실패했음(PoC 1차에서 발견). 앱 API Key 화면에서 모델을 다시 골라 저장하면 즉시 해결. v25 본작업에서 종료 모델 자동 교체 + 404 재시도 넣을 것.
+- **(v25) 음성 오인식이 새로 보이면 `rules.js` `VOICE.sttAlias`(용어)·`koBrandAlias`(한글 브랜드)에 추가** — 앱 내 매칭 전용이고 Claude에는 받아쓴 원문을 그대로 보낸다. 실제 받아쓰기는 [음성 기록 복사]의 `alts`로 확인. 별칭은 정규식이라 짧은 한글(예: "핑")은 공백 경계로 묶을 것(다른 단어 속 오탐).
+- **(v25) 음성 매칭 함수는 `ctx={type,brand,model}`를 받는 순수 함수** — 확인 화면 상태(`VS`)를 match.js 에서 참조하지 말 것. 모델 후보는 브랜드, 샤프트 후보는 브랜드+모델(표기 변형 합산)로 좁힌다.
+- **(v25) 앞부분 일치는 3글자 이상만** — 2글자("gl")를 인정하면 브랜드 GLOBERIDE 같은 오탐이 난다(2차 테스트). 문장 매칭 임계 0.84, 필드 재입력 자동 확정 0.9(2위와 0.05 이상 차), 노랑 표시 0.6, 그 미만은 덮어쓰지 않음.
+- **(v25) 재질(Steel/Graphite)은 샤프트 모델이 아니다** — Claude가 shaft에 넣어도 `openVoiceConfirm`에서 재질로 옮기고, 앱 매칭은 재질 단어만 있는 구간을 샤프트로 잡지 않는다(`skipWin`). Wedge의 52·56은 번호가 아니라 도수.
+- **(v25) 음성 초기화는 DOMContentLoaded 에서** — `voice.js`는 외부 defer 스크립트라 인라인보다 늦게 실행된다(v23 메모와 같은 원리). 인라인 최상위에서 `VOICE`/`initVoice`/`CLAUDE_MODELS`를 참조하면 ReferenceError.
+- **(v25) Claude 호출이 전부 실패하면 먼저 폰에 저장된 모델을 의심할 것** — `localStorage.claude_model`에 옛 버전 앱에서 고른 모델이 남는다. 2026-06-15 `claude-sonnet-4-20250514`(Sonnet 4) 서비스 종료 후 그 폰의 사진 분석·음성 해석이 모두 `model: claude-sonnet-4-20250514` 오류로 실패했음(PoC 1차에서 발견). 앱 API Key 화면에서 모델을 다시 골라 저장하면 즉시 해결. → **v25에서 반영**: 앱 시작 시 `CLAUDE_RETIRED_MODELS`에 있으면 자동 교체, 호출 중 404/`model:` 오류면 기본 모델로 1회 재시도 + 저장값 교체. **모델이 새로 종료되면 `rules.js` `CLAUDE_RETIRED_MODELS`·`CLAUDE_MODELS`만 고칠 것.**
 - **(v25) 샤프트 매칭 시 브랜드명을 제외할 것** — DB에 샤프트명이 브랜드와 같은 행(`TaylorMade`, `Callaway`)과 `Driver` 같은 행이 있어, 문장에 브랜드가 나오면 그게 샤프트로 잡힌다(PoC 1차 3/6건).
 - **(v25) 마이크(음성 인식)는 HTTPS에서만 동작** — 라이브 URL(github.io)은 OK, `start_server.bat`의 `http://[IP]:8080`에서는 막힌다. 음성 기능 테스트는 라이브 URL로.
 - **(v25) 음성 매칭은 철자가 아니라 발음 기준으로 정규화할 것** — v13 실패 원인: `sim two max`↔`SIM2 MAX`를 철자 거리로 비교(0.47), `g four thirty`→후보 없음. 숫자 단어→숫자, 한 글자씩 읽은 알파벳 결합, 공백·기호 무시, `+`≡`plus` (`voice-test.html` `spokenTokens()`/`nameKey()`).

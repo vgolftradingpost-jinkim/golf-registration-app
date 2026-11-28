@@ -289,3 +289,76 @@ const FORM_DEFAULTS = {
 
 /* 하위 호환: 기존 코드에서 LOFT_TABLE 직접 참조 사용 */
 const LOFT_TABLE = RULES.loftTable;
+
+/* ================================================================
+   (v25) 음성 입력 규칙 — 단일 소스
+   계획서: docs/improve-plan_voice-input_20261127.md
+   PoC 실기기 1·2차(2026-11-27) 결과로 정리. 오인식 별칭을 늘릴 때는 여기만 고칠 것.
+   ================================================================ */
+/* Claude 모델 — 서비스 종료 모델은 앱 시작 시 기본 모델로 자동 교체 (2026-06-15 Sonnet 4 종료 사고) */
+const CLAUDE_DEFAULT_MODEL = 'claude-sonnet-4-6';
+const CLAUDE_MODELS = [
+  { v: 'claude-sonnet-4-6',         label: 'Claude Sonnet 4.6 (Recommended)' },
+  { v: 'claude-sonnet-5-5',         label: 'Claude Sonnet 5.5' },
+  { v: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 (Fast)' },
+  { v: 'claude-opus-4-6',           label: 'Claude Opus 4.6 (Best)' },
+];
+const CLAUDE_RETIRED_MODELS = ['claude-sonnet-4-20250514', 'claude-opus-4-20250514', 'claude-opus-4-1-20250805', 'claude-3-7-sonnet-20250219',
+  'claude-3-5-sonnet-20241022', 'claude-3-5-sonnet-20240620', 'claude-3-5-haiku-20241022', 'claude-3-haiku-20240307', 'claude-3-opus-20240229'];
+
+const VOICE = {
+  defaultLang: 'ko-KR',
+  /* 받아쓰기 오인식 → 교정 (정규식, 순서대로 적용 — 앱 내 매칭 전용, Claude 에는 원문을 보냄) */
+  sttAlias: [
+    [/\b(route|rout|would)\b/g, 'wood'],
+    [/\b(plex|flecks|flax)\b/g, 'flex'],
+    [/\b(steve|steph|stiffs|stiffed)\b/g, 'stiff'],
+    [/\b(veggie|wedgie|wedgy)\b/g, 'wedge'],
+    [/\b(shopping|shot|shaped|chaft)\b/g, 'shaft'],
+    [/\b(tennessee|ten say|tense a|10 day|10-day|ten day)\b/g, 'tensei'],
+    [/\b(seem|sym)\b/g, 'sim'],
+    [/\b(crawfish|grapple|graphic)\b/g, 'graphite'],
+    [/\b(jealous|zeros|zealous)\b/g, 'zelos'],
+    [/\b(prozellos|pro zellos|prozelos)\b/g, 'pro zelos'],
+    [/\bwoman\b/g, 'women'],
+    // 한국어 받아쓰기 — 용어
+    [/스티브|스티프|스틱/g, ' stiff '], [/레귤러/g, ' regular '], [/시니어/g, ' senior '], [/레이디스|레이디/g, ' ladies '],
+    [/엑스트라/g, ' extra '], [/플렉스|플렉/g, ' flex '], [/샤프트는|샤프트|샤트/g, ' shaft '],
+    [/드라이버/g, ' driver '], [/우드/g, ' wood '], [/하이브리드|유틸리티|유틸/g, ' hybrid '], [/아이언/g, ' iron '], [/웨지/g, ' wedge '], [/퍼터/g, ' putter '],
+    [/그라파이트|그라파이/g, ' graphite '], [/스틸/g, ' steel '], [/왼손|레프티/g, ' left '], [/여성용|여성/g, ' women '],
+    [/텐세이|텐셋/g, ' tensei '], [/벤투스/g, ' ventus '], [/다이아마나/g, ' diamana '], [/모두스/g, ' modus '], [/다이나믹 ?골드/g, ' dynamic gold '],
+    [/스피더/g, ' speeder '], [/복희|보키/g, ' vokey '],
+    // 한국어 속 영어 숫자 ("쓰리우드" = three wood)
+    [/원(?=\s*(wood|hybrid|iron| 번))/g, ' 1 '], [/쓰리/g, ' 3 '], [/파이브/g, ' 5 '], [/세븐/g, ' 7 '], [/나인/g, ' 9 '], [/식스/g, ' 6 '], [/에잇/g, ' 8 '],
+  ],
+  /* 한글 브랜드명 → DB 표기 (앱 내 매칭 전용. 2차 테스트에서 한국어 브랜드 로컬 인식 0/8이었음) */
+  koBrandAlias: [
+    [/테일러\s?메이드/g, 'TaylorMade'], [/캘러\s?웨이|켈러웨이|캘러워이/g, 'Callaway'], [/타이틀\s?리스트/g, 'Titleist'],
+    [/젝시오/g, 'XXIO'], [/(^|\s)핑(?=\s|$)/g, '$1PING'], [/미즈노/g, 'Mizuno'], [/오디세이/g, 'Odyssey'], [/혼마/g, 'HONMA'],
+    [/클리브\s?랜드|클리블랜드/g, 'Cleveland'], [/코브라/g, 'Cobra'], [/브리지\s?스톤|브릿지\s?스톤/g, 'Bridgestone'], [/야마하/g, 'YAMAHA'],
+    [/윌슨/g, 'Wilson'], [/나이키/g, 'NIKE'], [/스카티\s?카메론|스코티\s?카메론/g, 'Scotty Cameron'], [/아담스/g, 'ADAMS'],
+    [/스릭슨/g, 'SRIXON'], [/요넥스/g, 'YONEX'], [/투어\s?엣지/g, 'Tour Edge'], [/피엑스지/g, 'PXG'], [/맥그리거/g, 'MacGregor'],
+    [/던롭/g, 'DUNLOP'], [/마제스티/g, 'Majesty'], [/온오프/g, 'ONOFF'], [/다이와/g, 'DAIWA'], [/마루망/g, 'Maruman'],
+    [/미우라/g, 'MIURA'], [/벤\s?호건/g, 'Ben Hogan'], [/카타나/g, 'KATANA'], [/포틴/g, 'Fourteen'], [/프로기아|프로기어/g, 'PRGR'],
+  ],
+  numWords: { zero:0, oh:0, one:1, two:2, to:2, too:2, three:3, four:4, for:4, five:5, six:6, seven:7, eight:8, nine:9,
+    ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19,
+    twenty:20, thirty:30, forty:40, fourty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 },
+  koCount: { 하나:1, 한:1, 둘:2, 두:2, 셋:3, 세:3, 넷:4, 네:4, 다섯:5, 여섯:6, 일곱:7, 여덟:8, 아홉:9, 열:10 },
+  letterWords: { ex:'x', eks:'x', eye:'i', bee:'b', cee:'c', see:'c', dee:'d', gee:'g', jay:'j', kay:'k', el:'l', em:'m', en:'n',
+    pee:'p', pea:'p', cue:'q', ar:'r', are:'r', ess:'s', tee:'t', tea:'t', vee:'v', zee:'z', zed:'z', oh:'o' },
+  noiseWords: ['driver','drivers','wood','woods','fairway','hybrid','hybrids','utility','rescue','iron','irons','set','wedge','wedges','putter',
+    'degree','degrees','loft','shaft','flex','the','a','an','uh','um','and','its','it','is','그리고','도'],
+  /* 플렉스 발음 — 앞쪽이 우선 (stiff regular 이 stiff 보다 먼저) */
+  flexSpoken: [
+    ['R(S)', ['stiff regular', 'regular stiff', 'sr', 's r', 'firm', '에스알']],
+    ['X',    ['extra stiff', 'x stiff', 'tour x', 'x', 'ex', '엑스']],
+    ['S',    ['stiff', 'stif', 's', 'ess', '에스']],
+    ['R',    ['regular', 'reg', 'r', 'are', '알']],
+    ['L',    ['ladies', 'lady', 'l']],
+    ['A',    ['senior', 'seniors', 'a', 'amateur', '에이']],
+    ['Uni',  ['uniflex', 'uni', '유니']],
+  ],
+  flexCodes: ['R', 'S', 'R(S)', 'X', 'L', 'A', 'Uni'],
+  numberTypes: ['Wood', 'Hybrid', 'Single Iron', 'Wedge'],
+};

@@ -15,6 +15,7 @@
 <script src="ai.js" defer></script>
 <script src="export.js" defer></script>
 <script src="match.js" defer></script>
+<script src="voice.js" defer></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -52,19 +53,6 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 .card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
 .card-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .card-title .badge{font-size:11px;background:var(--primary);color:#fff;padding:2px 8px;border-radius:20px;font-weight:500}
-
-/* Capture Buttons */
-.capture-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.capture-box{border:2px dashed var(--border);border-radius:10px;padding:12px 6px;text-align:center;cursor:pointer;transition:.2s;position:relative;min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.capture-box:active{transform:scale(.97)}
-.capture-box.captured{border-color:var(--success);background:#f0faf4}
-.capture-box svg{width:26px;height:26px;stroke:var(--text-light);margin-bottom:5px}
-.capture-box.captured svg{stroke:var(--success)}
-.capture-box .label{font-size:12px;font-weight:600;color:var(--text)}
-.capture-box .sub{font-size:10px;color:var(--text-light);margin-top:3px;line-height:1.3}
-.capture-box .check{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--success);display:none;align-items:center;justify-content:center}
-.capture-box.captured .check{display:flex}
-.capture-box .thumb{width:100%;height:52px;object-fit:cover;border-radius:6px;margin-bottom:4px}
 
 /* Buttons */
 .btn{display:block;width:100%;padding:16px;border:none;border-radius:var(--radius);font-size:16px;font-weight:700;cursor:pointer;transition:.2s;text-align:center}
@@ -178,6 +166,43 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 .mi-dd-item.active,.mi-dd-item:hover{background:#e8f5e9}
 .mi-dd-empty{padding:11px 12px;font-size:12px;color:var(--text-light)}
 .mi-hint{font-size:11px;color:var(--text-light);margin-top:5px}
+
+/* ===== 음성 입력 (v25) ===== */
+.vc-banner{padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:12px;background:#fdecea;color:var(--danger)}
+.vc-banner.warn{background:#fff6e0;color:#b7791f}
+.vc-lang{margin-bottom:10px}
+.vc-lang button{padding:8px}
+.vc-lang button.on{background:var(--primary);color:#fff}
+.vc-mic{width:96px;height:96px;border-radius:50%;border:none;background:var(--primary);color:#fff;font-size:40px;display:block;margin:6px auto 4px;box-shadow:0 4px 14px rgba(45,106,79,.35);cursor:pointer}
+.vc-mic:disabled{opacity:.4}
+.vc-mic.on{background:var(--danger);animation:vcpulse 1.2s infinite}
+@keyframes vcpulse{0%{box-shadow:0 0 0 0 rgba(220,53,69,.5)}70%{box-shadow:0 0 0 18px rgba(220,53,69,0)}100%{box-shadow:0 0 0 0 rgba(220,53,69,0)}}
+.vc-hint{text-align:center;font-size:12px;color:var(--text-light);margin-bottom:8px}
+.vc-interim{min-height:20px;font-size:13px;color:var(--text-light);font-style:italic;text-align:center;margin-bottom:6px}
+#vc-transcript{min-height:70px;width:100%;resize:vertical}
+.vc-alts{font-size:12px;color:var(--text-light);margin:6px 0 8px;padding-left:18px}
+.vc-row{display:flex;gap:8px;margin:6px 0 12px}
+.vc-field{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.vc-field.ok{border-color:#9fd8b6;background:#e9f7ef}
+.vc-field.check{border-color:#f0cf87;background:#fff8e6}
+.vc-field.empty{background:#f5f5f7}
+.vc-f-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px}
+.vc-f-label{font-size:12px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.4px}
+.vc-f-badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#fff;border:1px solid var(--border);text-align:right}
+.vc-field.ok .vc-f-badge{color:var(--success);border-color:#9fd8b6}
+.vc-field.check .vc-f-badge{color:#b7791f;border-color:#f0cf87}
+.vc-f-input{width:100%;font-weight:600}
+.vc-f-heard{font-size:11px;color:var(--text-light);margin:4px 0}
+.vc-f-miss{font-size:12px;color:var(--danger);margin:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.vc-chip{border:1px solid var(--border);background:#fff;border-radius:16px;padding:6px 10px;font-size:13px;cursor:pointer}
+.vc-chip small{color:var(--text-light);font-size:10px;margin-left:4px}
+.vc-say{margin-top:4px;width:100%}
+.vc-say.listening{background:var(--danger);border-color:var(--danger);color:#fff}
+.vc-toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.vc-extra{font-size:12px;color:var(--text-light);margin:4px 0 10px}
+.vc-foot{text-align:center;margin-top:-4px;margin-bottom:10px}
+.vc-link{background:none;border:none;color:var(--text-light);font-size:12px;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -197,33 +222,81 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 <!-- Loading Overlay -->
 <div class="loading-overlay" id="loading">
   <div class="spinner"></div>
-  <div class="loading-text">Analyzing photos...</div>
-  <div class="loading-sub">Claude Vision AI is reading your club</div>
+  <div class="loading-text">Analyzing...</div>
+  <div class="loading-sub">Claude is reading your description</div>
 </div>
 
-<!-- ============ SCREEN 1: CAPTURE ============ -->
+<!-- ============ SCREEN 1: INPUT (v25: 사진 분석 제거 → 음성/직접 입력) ============ -->
 <div class="screen active" id="screen-capture">
   <div class="header">
-    <p>Capture club images for AI analysis</p>
+    <p>음성 또는 자판으로 클럽 정보 입력</p>
   </div>
 
   <!-- Type pre-selection -->
   <div class="card" style="padding:12px 16px">
-    <div class="card-title" style="margin-bottom:8px">Club Type <span style="font-size:11px;font-weight:400;color:var(--text-light)">(select before capturing)</span></div>
+    <div class="card-title" style="margin-bottom:8px">Club Type <span style="font-size:11px;font-weight:400;color:var(--text-light)">(먼저 선택)</span></div>
     <!-- (v23) 옵션은 RULES.types 로 채움 (fillTypeSelects) -->
     <select class="form-input" id="capture-type" onchange="onCaptureTypeChange()">
       <option value="">-- Select Type --</option>
     </select>
   </div>
 
-  <!-- ===== 입력 방식 선택 (v13) ===== -->
+  <!-- ===== 입력 방식 선택 (v13 / v25: 사진 → 음성) ===== -->
   <div class="input-mode-row">
-    <button type="button" class="mode-btn active" id="mode-btn-photo" onclick="setInputMode('photo')">
-      <span class="mode-ico">📷</span>사진으로 분석
+    <button type="button" class="mode-btn active" id="mode-btn-voice" onclick="setInputMode('voice')">
+      <span class="mode-ico">🎤</span>음성 입력
     </button>
     <button type="button" class="mode-btn" id="mode-btn-manual" onclick="setInputMode('manual')">
       <span class="mode-ico">⌨️</span>직접 입력
     </button>
+  </div>
+
+  <!-- ===== 음성 입력 패널 (v25) — 기본 표시. 로직: voice.js ===== -->
+  <div id="voice-mode-wrap">
+    <div class="card">
+      <div class="card-title">한 문장으로 말하기 <span style="font-size:11px;font-weight:400;color:var(--text-light)">브랜드 · 모델 · 샤프트 · 플렉스 · 도수</span></div>
+      <div class="vc-banner" id="vc-unsupported" style="display:none">이 브라우저는 음성 인식을 지원하지 않습니다 — Android Chrome을 사용하거나 ⌨️ 직접 입력을 이용하세요.</div>
+      <div class="vc-banner warn" id="vc-insecure" style="display:none">보안 연결(HTTPS)이 아니라 마이크가 막힙니다 — 라이브 URL(github.io)에서 열어 주세요.</div>
+      <div class="toggle-group vc-lang" id="vc-lang">
+        <button type="button" class="toggle-option" data-lang="ko-KR" onclick="setVoiceLang('ko-KR')">한국어</button>
+        <button type="button" class="toggle-option" data-lang="en-US" onclick="setVoiceLang('en-US')">English</button>
+      </div>
+      <button type="button" class="vc-mic" id="vc-mic" onclick="toggleVoiceMain()" disabled>🎤</button>
+      <div class="vc-hint" id="vc-hint">Club Type을 먼저 선택하세요</div>
+      <div class="vc-interim" id="vc-interim"></div>
+      <textarea class="form-input" id="vc-transcript" placeholder="인식된 문장이 여기에 표시됩니다. 틀린 부분은 직접 고쳐도 됩니다.&#10;예) 테일러메이드 스텔스 드라이버 10.5도 텐세이 레드 스티프"></textarea>
+      <ol class="vc-alts" id="vc-alts"></ol>
+      <div class="vc-row">
+        <button type="button" class="btn-sm btn-outline" style="flex:1" onclick="startVoiceMain(false)">다시 말하기</button>
+        <button type="button" class="btn-sm btn-outline" style="flex:1" onclick="startVoiceMain(true)">이어 말하기</button>
+      </div>
+      <button class="btn btn-primary" id="vc-parse" onclick="runVoiceParse()">해석 → 확인</button>
+    </div>
+
+    <div class="card" id="vc-confirm-card" style="display:none">
+      <div class="card-title">확인 <span style="font-size:11px;font-weight:400;color:var(--text-light)">초록=DB 일치 · 노랑=확인 필요 · 회색=못 들음</span></div>
+      <div id="vc-fields"></div>
+      <div class="vc-toggles">
+        <div class="toggle-group" id="vc-gender">
+          <button type="button" class="toggle-option" data-val="Men" onclick="setVoiceToggle('gender','Men')">Men</button>
+          <button type="button" class="toggle-option" data-val="Women" onclick="setVoiceToggle('gender','Women')">Women</button>
+        </div>
+        <div class="toggle-group" id="vc-handed">
+          <button type="button" class="toggle-option" data-val="Right" onclick="setVoiceToggle('handed','Right')">Right</button>
+          <button type="button" class="toggle-option" data-val="Left" onclick="setVoiceToggle('handed','Left')">Left</button>
+        </div>
+      </div>
+      <div class="toggle-group" id="vc-material" style="margin-bottom:6px">
+        <button type="button" class="toggle-option" data-val="Graphite" onclick="setVoiceToggle('material','Graphite')">Graphite</button>
+        <button type="button" class="toggle-option" data-val="Steel" onclick="setVoiceToggle('material','Steel')">Steel</button>
+      </div>
+      <div class="vc-extra" id="vc-extra"></div>
+      <button class="btn btn-primary" onclick="voiceContinue()">이 정보로 계속 → Edit</button>
+    </div>
+    <div class="vc-foot">
+      <button type="button" class="vc-link" onclick="copyVoiceLog()">음성 기록 복사 (<span id="vc-log-count">0</span>건)</button>
+      <textarea class="form-input" id="vc-log-fallback" style="display:none;min-height:120px;font-size:11px;font-family:monospace;margin-top:6px" readonly></textarea>
+    </div>
   </div>
 
   <!-- ===== 직접 입력 패널 (v13) — 기본 숨김 ===== -->
@@ -268,98 +341,14 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
     </div>
   </div>
 
-  <!-- ===== 사진 모드 영역 (기존) — wrap 추가 ===== -->
-  <div id="photo-mode-wrap">
-  <div class="card">
-    <div class="card-title">
-      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="14" height="14" rx="2"/><circle cx="9" cy="9" r="3"/></svg>
-      Head Photos <span class="badge" id="head-count">0 / 3</span>
-    </div>
-    <div class="capture-grid">
-      <div class="capture-box" onclick="captureImage('head',0)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-head-0" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-head-0"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Head 1</div>
-        <div class="sub" id="head1-sub">Brand / Model</div>
-      </div>
-      <div class="capture-box" onclick="captureImage('head',1)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-head-1" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-head-1"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Head 2</div>
-        <div class="sub" id="head2-sub">Model / Degree</div>
-      </div>
-      <div class="capture-box" onclick="captureImage('head',2)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-head-2" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-head-2"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Head 3</div>
-        <div class="sub" id="head3-sub">Degree</div>
-      </div>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="card-title">
-      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="2" x2="9" y2="16"/><line x1="5" y1="4" x2="13" y2="4"/></svg>
-      Shaft Photos <span class="badge" id="shaft-count">0 / 3</span>
-    </div>
-    <div class="capture-grid">
-      <div class="capture-box" onclick="captureImage('shaft',0)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-shaft-0" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-shaft-0"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Shaft 1</div>
-        <div class="sub">Brand / Model</div>
-      </div>
-      <div class="capture-box" onclick="captureImage('shaft',1)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-shaft-1" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-shaft-1"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Shaft 2</div>
-        <div class="sub">Model / Flex / Wt</div>
-      </div>
-      <div class="capture-box" onclick="captureImage('shaft',2)">
-        <div class="check"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><polyline points="2,6 5,9 10,3"/></svg></div>
-        <img class="thumb" id="thumb-shaft-2" style="display:none">
-        <svg fill="none" stroke="currentColor" stroke-width="1.5" id="icon-shaft-2"><rect x="4" y="4" width="28" height="28" rx="4"/><circle cx="18" cy="18" r="6"/><circle cx="27" cy="9" r="2"/></svg>
-        <div class="label">Shaft 3</div>
-        <div class="sub">Flex / Weight</div>
-      </div>
-    </div>
-  </div>
-
-  <button class="btn btn-primary" id="btn-analyze" disabled onclick="analyzePhotos()">
-    Analyze with AI
-  </button>
-  </div><!-- /#photo-mode-wrap -->
-
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-head-0" onchange="onCapture('head',0,this)">
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-head-1" onchange="onCapture('head',1,this)">
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-head-2" onchange="onCapture('head',2,this)">
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-shaft-0" onchange="onCapture('shaft',0,this)">
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-shaft-1" onchange="onCapture('shaft',1,this)">
-  <input type="file" accept="image/*" capture="environment" class="hidden-input" id="file-shaft-2" onchange="onCapture('shaft',2,this)">
 </div>
 
 <!-- ============ SCREEN 2: EDIT ============ -->
 <div class="screen" id="screen-edit">
   <div class="header">
     <h1>Club Details</h1>
-    <p>Verify and edit recognized info</p>
-  </div>
-
-  <!-- Thumbnails -->
-  <div class="card" style="padding:12px">
-    <div style="display:flex;gap:8px;overflow-x:auto">
-      <img id="preview-0" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-      <img id="preview-1" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-      <img id="preview-2" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-      <img id="preview-3" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-      <img id="preview-4" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-      <img id="preview-5" style="height:60px;border-radius:8px;flex-shrink:0" src="">
-    </div>
+    <p>Verify and edit club info</p>
   </div>
 
   <!-- Club Info -->
@@ -570,7 +559,7 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 
   <div id="list-empty" class="empty">
     <svg fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="10" width="36" height="28" rx="3"/><polyline points="6,14 24,26 42,14"/></svg>
-    <p>No clubs registered yet.<br>Start by capturing photos!</p>
+    <p>No clubs registered yet.<br>Start with voice or keyboard entry!</p>
   </div>
 
   <div class="table-wrap" id="list-table-wrap" style="display:none">
@@ -611,7 +600,7 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
       <button class="modal-close" onclick="closeApiKeyModal()">&times;</button>
     </div>
     <p style="font-size:13px;color:var(--text-light);margin-bottom:14px">
-      Enter your Anthropic API key to enable AI photo analysis.<br>
+      Enter your Anthropic API key to enable AI voice parsing.<br>
       Your key is stored locally on this device only.
     </p>
     <div class="form-group">
@@ -636,8 +625,8 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 <!-- Bottom Navigation -->
 <nav class="nav">
   <button class="nav-btn active" onclick="showScreen('capture')" id="nav-capture">
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1.5"/></svg>
-    Capture
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+    Input
   </button>
   <button class="nav-btn" onclick="showScreen('edit')" id="nav-edit">
     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -653,8 +642,9 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
 /* ================================================================
    app.js (인라인) — UI 상태 / DOM 이벤트 / 폼 로직
    외부 모듈 의존: rules.js (RULES, FORM_DEFAULTS, normalizeBrand, LOFT_TABLE)
-                  ai.js   (callClaudeVision, analyzePhotos)
+                  ai.js   (Claude 텍스트 호출 — 음성 해석, v25)
                   export.js (csvCell, exportCSV, exportXLSX)
+                  match.js / voice.js (자동완성·음성 매칭 / 음성 입력 화면, v25)
    주의: <script defer>로 외부 모듈 로딩 후 실행되도록 함
    ================================================================ */
 
@@ -662,7 +652,6 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
    STATE
    ================================================================ */
 const STATE = {
-  images: { head: [null, null, null], shaft: [null, null, null] },
   entries: (() => {
     try {
       return JSON.parse(localStorage.getItem('golf_entries') || '[]');
@@ -705,7 +694,7 @@ function toast(msg, isError) {
    ================================================================ */
 function showLoading(msg, sub) {
   const el = document.getElementById('loading');
-  el.querySelector('.loading-text').textContent = msg || 'Analyzing photos...';
+  el.querySelector('.loading-text').textContent = msg || 'Analyzing...';
   el.querySelector('.loading-sub').textContent = sub || '';
   el.classList.add('show');
 }
@@ -737,6 +726,19 @@ function setToggleVal(groupId, val) {
    ================================================================ */
 function getApiKey() { return localStorage.getItem('claude_api_key') || ''; }
 function getModel() { return localStorage.getItem('claude_model') || 'claude-sonnet-4-6'; }
+function setModel(m) { localStorage.setItem('claude_model', m); }
+/* (v25) 모델 목록(rules.js CLAUDE_MODELS) 채우기 + 서비스 종료 모델 자동 교체.
+   2026-06-15 Sonnet 4 종료 후 옛 설정이 남은 폰에서 Claude 호출이 전부 실패했음(PoC 1차) */
+function initModelSetting() {
+  const sel = document.getElementById('model-select');
+  sel.innerHTML = CLAUDE_MODELS.map(m => `<option value="${m.v}">${m.label}</option>`).join('');
+  const cur = localStorage.getItem('claude_model');
+  if (cur && CLAUDE_RETIRED_MODELS.includes(cur)) {
+    setModel(CLAUDE_DEFAULT_MODEL);
+    setTimeout(() => toast('저장된 모델(' + cur + ')이 서비스 종료되어 ' + CLAUDE_DEFAULT_MODEL + '로 바꿨습니다'), 800);
+  }
+}
+document.addEventListener('DOMContentLoaded', initModelSetting);
 /* API 키 마스킹: 앞 7자 + ... + 끝 4자만 표시 (보안) */
 function maskApiKey(key) {
   if (!key) return '';
@@ -761,7 +763,9 @@ function openApiKeyModal() {
   const inp = document.getElementById('apikey-input');
   inp.value = '';
   inp.placeholder = existing ? maskApiKey(existing) + '  (변경 시에만 입력)' : 'sk-ant-api03-...';
-  document.getElementById('model-select').value = getModel();
+  const msel = document.getElementById('model-select');
+  if (![...msel.options].some(o => o.value === getModel())) msel.insertAdjacentHTML('beforeend', `<option value="${getModel()}">${getModel()}</option>`);
+  msel.value = getModel();
   document.getElementById('apikey-modal').classList.add('show');
 }
 function closeApiKeyModal() {
@@ -774,7 +778,7 @@ function saveApiKey() {
     localStorage.setItem('claude_api_key', key);
     toast('API Key saved!');
   }
-  localStorage.setItem('claude_model', model);
+  setModel(model);
   updateApiKeyUI();
   closeApiKeyModal();
 }
@@ -795,65 +799,10 @@ if (!getApiKey()) {
   setTimeout(() => openApiKeyModal(), 600);
 }
 
-/* ================================================================
-   IMAGE CAPTURE
-   ================================================================ */
-function captureImage(part, idx) {
-  document.getElementById(`file-${part}-${idx}`).click();
-}
-
-function onCapture(part, idx, input) {
-  if (!input.files || !input.files[0]) return;
-  const file = input.files[0];
-  resizeImage(file, 1024, function(dataUrl) {
-    STATE.images[part][idx] = dataUrl;
-    const thumb = document.getElementById(`thumb-${part}-${idx}`);
-    const icon  = document.getElementById(`icon-${part}-${idx}`);
-    thumb.src = dataUrl;
-    thumb.style.display = 'block';
-    if (icon) icon.style.display = 'none';
-    thumb.parentElement.classList.add('captured');
-    updateCaptureStatus();
-  });
-}
-
-function resizeImage(file, maxDim, cb) {
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      let w = img.width, h = img.height;
-      if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      cb(canvas.toDataURL('image/jpeg', 0.85));
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function updateCaptureStatus() {
-  const hc = STATE.images.head.filter(Boolean).length;
-  const sc = STATE.images.shaft.filter(Boolean).length;
-  document.getElementById('head-count').textContent = `${hc} / 3`;
-  document.getElementById('shaft-count').textContent = `${sc} / 3`;
-  // Head 1장 이상이면 Analyze 활성화 (Shaft 촬영 스킵 가능)
-  document.getElementById('btn-analyze').disabled = !(hc >= 1);
-}
-
-/* Capture 화면 Type 선택 시 Head 라벨 동적 변경 */
+/* Input 화면 Type 변경 — (v25) 사진 라벨 갱신 대신 입력 패널 초기화 */
 function onCaptureTypeChange() {
-  const type = document.getElementById('capture-type').value;
-  const isWH = (type === 'Wood' || type === 'Hybrid');
-  document.getElementById('head1-sub').textContent = isWH ? 'Brand / Model' : 'Brand / Model';
-  document.getElementById('head2-sub').textContent = isWH ? 'Model / Degree' : 'Model / Degree';
-  document.getElementById('head3-sub').textContent = isWH ? 'Degree'         : 'Degree';
+  if (typeof resetManual === 'function' && document.getElementById('manual-mode-wrap').style.display !== 'none') resetManual();
+  if (typeof resetVoice === 'function') resetVoice();
 }
 
 /* ================================================================
@@ -865,14 +814,13 @@ let MI_DD = { field:null, items:[], active:-1 };  // 열린 드롭다운 상태
 
 function setInputMode(mode) {
   const isManual = (mode === 'manual');
-  document.getElementById('mode-btn-photo').classList.toggle('active', !isManual);
+  document.getElementById('mode-btn-voice').classList.toggle('active', !isManual);
   document.getElementById('mode-btn-manual').classList.toggle('active', isManual);
-  document.getElementById('photo-mode-wrap').style.display  = isManual ? 'none' : '';
+  document.getElementById('voice-mode-wrap').style.display  = isManual ? 'none' : '';
   document.getElementById('manual-mode-wrap').style.display = isManual ? '' : 'none';
-  if (isManual) {
-    if (typeof loadMatchData === 'function') loadMatchData();  // 데이터 로드 보장
-    resetManual();
-  }
+  if (typeof loadMatchData === 'function') loadMatchData();  // 데이터 로드 보장 (음성·직접 입력 공통)
+  if (isManual) resetManual();
+  else if (typeof renderVoiceMic === 'function') renderVoiceMic();
 }
 
 function miType() {
@@ -1033,38 +981,16 @@ function manualContinue() {
 }
 
 function resetCapture() {
-  STATE.images = { head: [null, null, null], shaft: [null, null, null] };
-  // capture-type 및 head 라벨은 유지 (동일 type 연속 촬영을 위해)
-  ['head-0','head-1','head-2','shaft-0','shaft-1','shaft-2'].forEach(key => {
-    const [part, idx] = key.split('-');
-    const thumb = document.getElementById(`thumb-${part}-${idx}`);
-    const icon = document.getElementById(`icon-${part}-${idx}`);
-    thumb.style.display = 'none';
-    thumb.src = '';
-    if (icon) icon.style.display = '';
-    thumb.parentElement.classList.remove('captured');
-    document.getElementById(`file-${part}-${idx}`).value = '';
-  });
-  updateCaptureStatus();
+  // (v25) 사진 상태 초기화 제거 — 입력 화면(직접 입력·음성)만 초기화. capture-type 은 유지(같은 Type 연속 등록)
+  if (typeof resetManual === 'function') resetManual();
+  if (typeof resetVoice === 'function') resetVoice();
 }
 
-/* callClaudeVision / analyzePhotos 는 ai.js 로 분리됨 (v12) */
-
-
-/* analyzePhotos 는 ai.js 로 분리됨 (v12) */
 
 /* ================================================================
    EDIT FORM RESET — populateEditForm / goToEditManual 공용
    ================================================================ */
 function resetEditForm({ effectiveType = FORM_DEFAULTS.type, flex = FORM_DEFAULTS.flex } = {}) {
-  // Preview images
-  const imgs = [...STATE.images.head, ...STATE.images.shaft];
-  imgs.forEach((src, i) => {
-    const el = document.getElementById('preview-' + i);
-    if (src) { el.src = src; el.style.display = ''; }
-    else el.style.display = 'none';
-  });
-
   // Type-dependent UI
   document.getElementById('f-type').value = effectiveType;
   updateClubNumberSelector();
@@ -1396,6 +1322,8 @@ function fillTypeSelects() {
   document.getElementById('f-type').innerHTML = opts;
 }
 document.addEventListener('DOMContentLoaded', fillTypeSelects);
+/* (v25) 음성 입력이 기본 입력 방식 — voice.js 는 외부 defer 스크립트라 DOMContentLoaded 에서 초기화 */
+document.addEventListener('DOMContentLoaded', () => { if (typeof initVoice === 'function') initVoice(); setInputMode('voice'); });
 
 /* ================================================================
    EBAY SEARCH — TITLE 필드 내용 그대로 ("/" 포함) ebay.ca 새 탭 열기

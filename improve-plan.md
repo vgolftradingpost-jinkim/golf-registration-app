@@ -7,6 +7,8 @@
 
 ## ✅ 완료된 항목
 
+> (v25, 2026-11-27) 사진 분석 제거 → 음성 입력 전환 완료 — 상세: `docs/improve-plan_voice-input_20261127.md`. 아래 사진/촬영 관련 미완료 항목(연속 촬영 일괄 분석 등)은 **폐기**.
+
 | 항목 | 버전 | 내용 |
 |------|------|------|
 | Iron Set pcs 버그 수정 | v8 | `8pcs(3-9)` 숫자 중복 이슈 해결 |
@@ -140,7 +142,7 @@ app/
 ├── style.css         ← 모든 CSS
 ├── rules.js          ← RULES + FORM_DEFAULTS
 ├── app.js            ← 메인 앱 로직
-├── ai.js             ← Claude Vision API
+├── ai.js             ← (v25) Claude 텍스트 호출 — 음성 해석 (Vision 제거)
 └── export.js         ← CSV / xlsx 내보내기
 ```
 
