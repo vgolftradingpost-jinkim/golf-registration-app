@@ -361,4 +361,16 @@ const VOICE = {
   ],
   flexCodes: ['R', 'S', 'R(S)', 'X', 'L', 'A', 'Uni'],
   numberTypes: ['Wood', 'Hybrid', 'Single Iron', 'Wedge'],
+
+  /* (v27) 샤프트 재질 자동 선택 — 순서: 말한 재질 > 샤프트 이름(아래 목록) > 클럽 종류 기본값 (voice.js vInferMaterial)
+     목록에 없는 샤프트 이름(Original·브랜드명 등 포함)은 클럽 종류 기본값을 따른다
+     새 스틸/그라파이트 샤프트가 틀리게 잡히면 아래 정규식에만 추가할 것 */
+  materialByType: { Driver: 'Graphite', Wood: 'Graphite', Hybrid: 'Graphite',
+                    'Iron Set': 'Steel', 'Single Iron': 'Steel', Wedge: 'Steel', Putter: 'Steel' },
+  // 스틸 브랜드 이름이지만 그라파이트인 모델 (스틸 판정보다 먼저 검사)
+  graphiteShaft: /graphite|carbon(?!\s*steel)|kbs\s*(tgi|pgi|td\b|tour\s*driven)|hzrdus|even\s*flow|cypher|catalyst|riptide|denali|recoil|fujikura|atmos|mitsubishi|diamana|tensei|kuro\s*kage|fubuki|\bmmt\b|\bust\b|mamiya|aldila|rogue|tour\s*ad|speeder|ventus|xxio|\bmp\s*-?\d{3,4}|\balta\b|accra|matrix|miyazaki|oban|\btm\d-|speed\s*tuned|re-?\s*ax|\bmci\b|ping\s*tour|tava/i,
+  steelShaft: /\bsteel\b|n\.?\s*s\.?\s*pro|nspro|modus|dynamic\s*gold|\bdg\b|\bkbs\b|true\s*temper|\bzelos\b|\bamt\b|elevate|\bxp\s*\d|project\s*x|\brifle\b|royal\s*precision|\bcfs\b|\bawt\b|\bjz\b|\bfst\b|\bspinner\b|\b[sxr][1-4]00\b|\d{3,4}\s*gh\b/i,
+  steelFiberShaft: /steel\s*fiber/i,
+  // (v27) 그립 — 확인 화면 기본 Standard, 문장에 사이즈를 말하면 자동 선택
+  gripWords: [['Midsize', /mid\s*-?\s*size|미드\s*사이즈/i], ['Jumbo', /jumbo|점보/i]],
 };

@@ -16,7 +16,7 @@ const VS = {
   lang: VOICE.defaultLang,
   alts: [], appendBase: [], rec: null, listening: false,
   fieldRec: null, fieldListening: null,
-  fields: {}, gender: 'Men', handed: 'Right', material: '', extra: {},
+  fields: {}, gender: 'Men', handed: 'Right', material: '', materialSrc: '', grip: 'Standard', extra: {},
   record: null,
 };
 const VF = [
@@ -52,7 +52,7 @@ function renderVoiceLang() {
 /* Type 변경·저장 후 다음 클럽 — 입력 내용만 비움(언어·Type 유지) */
 function resetVoice() {
   stopVoiceMain(); stopVoiceField();
-  VS.alts = []; VS.appendBase = []; VS.fields = {}; VS.extra = {}; VS.material = ''; VS.record = null;
+  VS.alts = []; VS.appendBase = []; VS.fields = {}; VS.extra = {}; VS.material = ''; VS.materialSrc = ''; VS.grip = FORM_DEFAULTS.grip; VS.record = null;
   if (vsEl('vc-transcript')) { vsEl('vc-transcript').value = ''; vsEl('vc-alts').innerHTML = ''; vsEl('vc-interim').textContent = ''; }
   if (vsEl('vc-confirm-card')) vsEl('vc-confirm-card').style.display = 'none';
   renderVoiceMic();
@@ -164,9 +164,11 @@ async function runVoiceParse() {
 function vsVal(o) { return (o && typeof o === 'object') ? o.value : o; }
 function openVoiceConfirm(parsed, guess) {
   const type = vsType();
-  VS.fields = {}; VS.extra = {}; VS.material = '';
-  VS.gender = (typeof STATE !== 'undefined' && STATE.gender) || 'Men';
-  VS.handed = (typeof STATE !== 'undefined' && STATE.handed) || 'Right';
+  VS.fields = {}; VS.extra = {}; VS.material = ''; VS.materialSrc = '';
+  // (v27) 항상 Men / Right / Standard 로 시작 — 말했거나 버튼으로 바꿀 때만 변경 (직전 상품 값 이어받기 제거)
+  VS.gender = FORM_DEFAULTS.gender;
+  VS.handed = FORM_DEFAULTS.handed;
+  VS.grip = vParseGrip((vsEl('vc-transcript') || {}).value || '') || FORM_DEFAULTS.grip;
   VF.forEach(d => { VS.fields[d.k] = { value: '', status: 'empty', source: '' }; });
   if (parsed) {
     const g = k => (parsed[k] && typeof parsed[k] === 'object') ? parsed[k] : { value: parsed[k] };
@@ -213,6 +215,8 @@ function openVoiceConfirm(parsed, guess) {
     if (guess.gender === 'Women' && !(parsed && parsed.gender)) VS.gender = 'Women';
     if (guess.handed === 'Left' && !(parsed && parsed.handed)) VS.handed = 'Left';
   }
+  if (VS.material) VS.materialSrc = 'spoken';
+  vsAutoMaterial();
   VS.record.initial = vsSnapshot();
   vsEl('vc-confirm-card').style.display = '';
   renderVoiceFields();
@@ -221,7 +225,7 @@ function openVoiceConfirm(parsed, guess) {
 function vsSnapshot() {
   const o = {};
   VF.forEach(d => { const f = VS.fields[d.k] || {}; o[d.k] = { value: f.value || '', status: f.status || 'empty' }; });
-  Object.assign(o, { gender: VS.gender, handed: VS.handed, material: VS.material });
+  Object.assign(o, { gender: VS.gender, handed: VS.handed, material: VS.material, materialSrc: VS.materialSrc, grip: VS.grip });
   return o;
 }
 function vsVisible() {
@@ -268,12 +272,43 @@ function renderVoiceToggles() {
   document.querySelectorAll('#vc-gender button').forEach(b => b.classList.toggle('active', b.dataset.val === VS.gender));
   document.querySelectorAll('#vc-handed button').forEach(b => b.classList.toggle('active', b.dataset.val === VS.handed));
   document.querySelectorAll('#vc-material button').forEach(b => b.classList.toggle('active', b.dataset.val === VS.material));
+  document.querySelectorAll('#vc-grip button').forEach(b => b.classList.toggle('active', b.dataset.val === VS.grip));
+  const note = vsEl('vc-mat-note');
+  if (note) {
+    const why = { shaft: '샤프트 이름 기준', type: vsType() + ' 기본값' }[VS.materialSrc];
+    note.textContent = why ? '재질 자동: ' + VS.material + ' (' + why + ') — 틀리면 버튼으로 변경' : '';
+  }
 }
 function setVoiceToggle(which, v) {
   const before = VS[which];
-  VS[which] = (which === 'material' && before === v) ? '' : v;     // 재질은 다시 누르면 해제(기본값 사용)
+  if (which === 'material') {
+    if (before === v && VS.materialSrc !== 'shaft' && VS.materialSrc !== 'type') { VS.material = ''; VS.materialSrc = ''; vsAutoMaterial(); }  // 다시 누르면 해제 → 자동 선택으로
+    else { VS.material = v; VS.materialSrc = 'button'; }
+  } else VS[which] = v;
   if (VS.record && before !== VS[which]) VS.record.corrections.push({ field: which, from: before, to: VS[which], via: 'button' });
   renderVoiceToggles();
+}
+/* (v27) 샤프트 재질 자동 선택 — 순서: 말한 재질 > 샤프트 이름 > 클럽 종류 기본값. 말하거나 버튼으로 고른 값은 덮어쓰지 않음 */
+function vInferMaterial(shaft, type) {
+  const s = String(shaft || '').trim();
+  if (s) {
+    if (VOICE.steelFiberShaft.test(s)) return { v: 'SteelFiber', src: 'shaft' };
+    if (/\bsteel\b/i.test(s)) return { v: 'Steel', src: 'shaft' };
+    if (VOICE.graphiteShaft.test(s)) return { v: 'Graphite', src: 'shaft' };
+    if (VOICE.steelShaft.test(s)) return { v: 'Steel', src: 'shaft' };
+    // 목록에 없는 이름(DB의 "Original"·브랜드명·퍼터 헤드명 등)은 판단하지 않고 클럽 종류 기본값으로
+  }
+  const d = VOICE.materialByType[type];
+  return d ? { v: d, src: 'type' } : { v: '', src: '' };
+}
+function vsAutoMaterial() {
+  if (VS.materialSrc === 'spoken' || VS.materialSrc === 'button') return;
+  const r = vInferMaterial((VS.fields.shaft || {}).value, vsType());
+  VS.material = r.v; VS.materialSrc = r.src;
+}
+function vParseGrip(text) {
+  for (const [v, re] of VOICE.gripWords) if (re.test(String(text || ''))) return v;
+  return '';
 }
 /* 필드 값 교체 — 브랜드/모델이 바뀌면 하위 필드 재검증 */
 function applyVoiceField(field, value, via, log) {
@@ -302,6 +337,7 @@ function applyVoiceField(field, value, via, log) {
   VS.fields[field] = f;
   if (field === 'brand' && VS.fields.model.value) VS.fields.model = Object.assign(vVerifyName('model', VS.fields.model.value, vsCtx()), { heard: VS.fields.model.heard });
   if ((field === 'brand' || field === 'model') && VS.fields.shaft.value) VS.fields.shaft = Object.assign(vVerifyName('shaft', VS.fields.shaft.value, vsCtx()), { heard: VS.fields.shaft.heard });
+  vsAutoMaterial();   // (v27) 샤프트가 바뀌면 자동 재질도 다시 판단
   if (VS.record && before !== f.value) {
     const c = { field, from: before, to: f.value, via };
     if (log) ['alts', 'scores', 'path', 'claudeMs', 'claudePick', 'claudeError'].forEach(k => { if (log[k] !== undefined) c[k] = log[k]; });
@@ -383,6 +419,7 @@ function voiceContinue() {
     if ([...sel.options].some(o => o.value === F('number'))) sel.value = F('number');
   }
   if (type === 'Iron Set' && F('pcs')) document.getElementById('f-iron-pcs').value = F('pcs');
+  setToggleVal('tg-grip', VS.grip || FORM_DEFAULTS.grip);   // (v27) 확인 화면 Grip → Edit
   if (VS.extra.price != null) document.getElementById('f-price').value = VS.extra.price;
   regenerateFields();
   vsSaveRecord();

@@ -23,7 +23,7 @@
 
 ---
 
-## 앱 구조 (index.html) — v26 기준
+## 앱 구조 (index.html) — v27 기준
 - **Screen 1 (Input):** Club Type 선택 → **🎤 음성 입력(기본)** 또는 ⌨️ 직접 입력. 음성: 한 문장 → Claude 해석 → DB 검증 → 확인 화면(틀린 필드만 후보 버튼/필드만 다시 말하기/자판) → Edit. (v25에서 사진 촬영·AI 사진 분석 **전량 제거**. 내부 ID `screen-capture`/`nav-capture`/`capture-type`는 유지)
 - **Screen 2 (Edit):** 입력 결과 편집 + VGT Price(→ Gemini 앱으로 시세 질문 넘기기) + 저장. (v26에서 VGT Store 인앱 조회·eBay 링크 **삭제**)
 - **Screen 3 (List):** 등록 목록 + CSV/XLSX 내보내기
@@ -184,6 +184,20 @@ app/
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 ```
+
+### v27 변경 (2026-11-29, 입력 화면 Men/Right/Standard 고정 · 재질 자동 선택 · Grip 토글)
+- **배경(사용자 지적)**: ① Women 상품을 저장하면 다음 상품도 Women 으로 시작(Handed·Grip 도 동일). 원인: `buildEntry()` 가 저장 때 `STATE.gender/handed/grip` 에 직전 값을 기억 → `openVoiceConfirm()`·`resetEditForm()` 이 그 값으로 시작. ② 재질(Graphite/Steel)은 "그라파이트/스틸"을 **말했을 때만** 선택되고, 안 말하면 Edit 에서 Type 과 무관하게 항상 `Graphite`(`FORM_DEFAULTS.shaftMaterial`) → N.S.PRO 아이언·웨지·퍼터가 Graphite 로 등록될 위험.
+- **`app/index.html`**
+  - `buildEntry()`: `STATE.gender/handed/grip` 기억 3줄 삭제.
+  - `resetEditForm()`: 토글 복원을 `STATE.*` → `FORM_DEFAULTS.gender/handed/grip`(Men/Right/Standard)으로. 직접 입력 경로도 동일하게 기본값 시작. [저장만]은 폼을 리셋하지 않으므로 기존대로 값 유지.
+  - 확인 카드: 재질 토글 아래 `#vc-mat-note`(자동 선택 근거 표시) + **`#vc-grip` 토글(Standard / Midsize / Jumbo) 신설**.
+- **`app/voice.js`**
+  - `VS.materialSrc`(`spoken`|`button`|`shaft`|`type`|`''`), `VS.grip` 추가. `openVoiceConfirm()` 은 항상 `FORM_DEFAULTS` 로 시작, 말한 값(gender/handed/재질/그립 사이즈)만 반영.
+  - 신규 `vInferMaterial(shaft,type)`: SteelFiber → 이름에 `steel` → `VOICE.graphiteShaft`(스틸 브랜드의 그라파이트 모델 포함, 먼저 검사) → `VOICE.steelShaft` → 그 외(목록에 없는 이름·빈칸)는 `VOICE.materialByType`(Driver/Wood/Hybrid=Graphite, Iron Set/Single Iron/Wedge/Putter=Steel). `vsAutoMaterial()` 은 말했거나 버튼으로 고른 값은 덮어쓰지 않음. 샤프트 필드가 바뀌면(`applyVoiceField`) 자동 재질 재판단. 같은 재질 버튼을 다시 누르면 해제 → 자동 선택으로 복귀.
+  - 신규 `vParseGrip(text)`: 문장에 미드사이즈/midsize → Midsize, 점보/jumbo → Jumbo, 없으면 Standard. `voiceContinue()` 에서 `tg-grip` 로 넘김.
+- **직접 입력(⌨️) 경로에도 재질 자동 선택 적용(사용자 요청 추가)**: `index.html` 신규 `editAutoMaterial(shaft,type)`(voice.js `vInferMaterial` 공용, 없으면 `FORM_DEFAULTS.shaftMaterial`). `populateEditForm()` 은 넘어온 `shaft_material` > 샤프트 이름·Type 자동, `resetEditForm()`(수동 편집 진입)은 Type 기본값. Edit 화면에서 Type 을 바꿀 때는 재질을 건드리지 않음(사용자가 고른 값 보호).
+- **`app/rules.js`** `VOICE`: `materialByType`, `graphiteShaft`, `steelShaft`, `steelFiberShaft`, `gripWords` 추가.
+- **검증**: voice.js/rules.js/인라인 스크립트 `node --check` OK, index.html NUL 0·`</html>` 종료. `shaft_index.json` byType 상위 샤프트명으로 재질 판정 확인(NS PRO·Dynamic Gold·MODUS·KBS·CFS→Steel, TENSEI·FUBUKI·ALTA·XXIO MP·Diamana·HZRDUS·KBS TGI→Graphite, Original·브랜드명→Type 기본값). VS 흐름 시뮬레이션: 직전 STATE 가 Women/Left/Jumbo 여도 Men/Right/Standard 로 시작, "여성용…미드사이즈 그립"→Women/Midsize, 말한 재질 우선, 버튼 고정·해제 동작 확인. **폰 실기 테스트는 배포 후 사용자 확인 필요**.
 
 ### v26 변경 (2026-11-28, VGT Price → Gemini 앱으로 넘기기)
 - **배경**: v22 프록시 폴백 체인(cors.sh / corsproxy / allorigins)이 2026-11-28 기준 **3개 모두 실패**(`cors.sh:Failed to fetch / corsproxy:HTTP 401 / allorigins:Failed to fetch`) → VGT Store 조회 불능. 사용자는 이미 Gemini 유료 앱의 시세 스킬(“중고시세/중고가격” 단어가 있으면 자동 적용)로 시세를 잘 확인하고 있어, 인앱 조회를 유지하지 않고 Gemini 로 넘기는 단순 구조로 결정. V-GOLF 링크·eBay 링크는 불필요(사용자 결정).
@@ -494,6 +508,8 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
+- **(v27) Gender/Handed/Grip 을 직전 상품에서 이어받게 하지 말 것** — 새 상품은 항상 `FORM_DEFAULTS`(Men/Right/Standard)로 시작. 연속 등록 편의로 `STATE` 기억을 되살리면 Women/Lefty 상품 뒤에 남자용이 Women 으로 잘못 등록된다(v27 사용자 지적).
+- **(v27) 재질 자동 판정이 틀리면 `rules.js` `VOICE.steelShaft`/`graphiteShaft` 정규식에만 추가** — 스틸 브랜드의 그라파이트 모델(KBS TGI/PGI/TD, Project X HZRDUS·Cypher 등)은 `graphiteShaft` 에 넣을 것(스틸보다 먼저 검사). DB 샤프트명에 "Original"·브랜드명·퍼터 헤드명이 많아 **목록에 없는 이름은 Type 기본값**으로 둔다(이름 있으면 Graphite 로 보던 첫 안은 퍼터가 전부 Graphite 가 되어 기각).
 - **(v26) Gemini 질문문은 짧게 유지할 것** — 사용자 Gemini 가 “중고시세” 키워드로 스킬을 자동 적용한다. 스킬 지시문을 앱에 복제하면 스킬 수정 시 두 곳이 어긋난다. 키워드(`중고시세`)를 바꾸면 Gemini 쪽 트리거도 확인.
 - **(v26) Gemini 는 일반 https 링크(`https://gemini.google.com/app`)로 열 것 — intent 로 앱 패키지를 지정하지 말 것.** `package=com.google.android.apps.bard` 는 매번 Play 스토어 페이지를 띄웠다(Gemini 실체가 Google 앱 안에 있음). intent 를 다시 쓰게 되더라도 `S.browser_fallback_url` 은 넣지 말 것(미설치 시 PWA 페이지가 이동해 Edit 폼이 사라짐).
 - **(v26) Gemini 앱에 질문을 미리 채워 여는 공식 URL 파라미터는 없음** — 그래서 복사→붙여넣기. 클립보드 API 는 HTTPS(라이브 github.io)에서만 동작하므로 `http://IP:8080` 테스트에서는 예비 방식으로 동작하거나 실패할 수 있다.

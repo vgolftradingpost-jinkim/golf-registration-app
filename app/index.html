@@ -271,9 +271,15 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
           <button type="button" class="toggle-option" data-val="Left" onclick="setVoiceToggle('handed','Left')">Left</button>
         </div>
       </div>
-      <div class="toggle-group" id="vc-material" style="margin-bottom:6px">
+      <div class="toggle-group" id="vc-material" style="margin-bottom:4px">
         <button type="button" class="toggle-option" data-val="Graphite" onclick="setVoiceToggle('material','Graphite')">Graphite</button>
         <button type="button" class="toggle-option" data-val="Steel" onclick="setVoiceToggle('material','Steel')">Steel</button>
+      </div>
+      <div class="vc-extra" id="vc-mat-note" style="margin:0 0 8px"></div>
+      <div class="toggle-group" id="vc-grip" style="margin-bottom:6px">
+        <button type="button" class="toggle-option" data-val="Standard" onclick="setVoiceToggle('grip','Standard')">Standard</button>
+        <button type="button" class="toggle-option" data-val="Midsize" onclick="setVoiceToggle('grip','Midsize')">Midsize</button>
+        <button type="button" class="toggle-option" data-val="Jumbo" onclick="setVoiceToggle('grip','Jumbo')">Jumbo</button>
       </div>
       <div class="vc-extra" id="vc-extra"></div>
       <button class="btn btn-primary" onclick="voiceContinue()">이 정보로 계속 → Edit</button>
@@ -988,10 +994,10 @@ function resetEditForm({ effectiveType = FORM_DEFAULTS.type, flex = FORM_DEFAULT
   document.getElementById('f-price').value = '';
   document.getElementById('f-cost').value = '';
 
-  // Restore persistent toggles (직전 사용값 유지)
-  setToggleVal('tg-gender', STATE.gender);
-  setToggleVal('tg-handed', STATE.handed);
-  setToggleVal('tg-grip',   STATE.grip);
+  // (v27) 새 상품은 항상 기본값(Men / Right / Standard)으로 시작 — 직전 상품 값을 이어받지 않음
+  setToggleVal('tg-gender', FORM_DEFAULTS.gender);
+  setToggleVal('tg-handed', FORM_DEFAULTS.handed);
+  setToggleVal('tg-grip',   FORM_DEFAULTS.grip);
 
 }
 
@@ -1503,10 +1509,7 @@ function buildEntry() {
   const handed = getToggleVal('tg-handed');
   const grip   = getToggleVal('tg-grip');
 
-  // 마지막 사용 토글 STATE에 기억 (다음 등록 시 자동 적용)
-  STATE.gender = gender;
-  STATE.handed = handed;
-  STATE.grip   = grip;
+  // (v27) 직전 값 기억 제거 — Women/Lefty 상품 뒤 다음 상품까지 Women/Lefty로 시작하던 문제
 
   return {
     no:        generateCode(),
