@@ -552,6 +552,17 @@ input[type="file"].hidden-input{position:absolute;width:0;height:0;opacity:0;poi
   <div class="btn-row" style="margin-top:10px">
     <button class="btn btn-outline" onclick="clearAll()" style="color:var(--danger);border-color:var(--danger)">Clear All</button>
   </div>
+
+  <!-- (v28) DB 신규 후보함 — 메인 DB에 없는 조합. 상품 삭제·Clear All 과 무관하게 유지 -->
+  <div class="card" id="newdb-box" style="margin-top:16px">
+    <div class="card-title">DB 신규 후보 <span style="font-size:11px;font-weight:400;color:var(--text-light)">메인 DB에 없던 브랜드·모델·샤프트 — Clear All 해도 유지</span></div>
+    <div id="newdb-summary" style="font-size:13px;margin-bottom:8px"></div>
+    <div id="newdb-list" style="font-size:12px;color:var(--text-light);max-height:180px;overflow-y:auto;margin-bottom:10px"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="newdb-export-btn" onclick="exportNewDb()">내보내기 (incoming 양식)</button>
+      <button class="btn btn-outline" onclick="clearExportedNewDb()">내보낸 항목 비우기</button>
+    </div>
+  </div>
 </div>
 
 <!-- Edit Modal -->
@@ -964,6 +975,11 @@ function resetCapture() {
 /* ================================================================
    EDIT FORM RESET — populateEditForm / goToEditManual 공용
    ================================================================ */
+/* (v27) 재질 자동 판단 — voice.js vInferMaterial(rules.js VOICE 정규식) 공용. 못 쓰면 기존 기본값 */
+function editAutoMaterial(shaft, type) {
+  const r = (typeof vInferMaterial === 'function') ? vInferMaterial(shaft, type) : null;
+  return (r && r.v) || FORM_DEFAULTS.shaftMaterial;
+}
 function resetEditForm({ effectiveType = FORM_DEFAULTS.type, flex = FORM_DEFAULTS.flex } = {}) {
   // Type-dependent UI
   document.getElementById('f-type').value = effectiveType;
@@ -990,7 +1006,7 @@ function resetEditForm({ effectiveType = FORM_DEFAULTS.type, flex = FORM_DEFAULT
   document.getElementById('f-shaft-model').value = '';
   document.getElementById('f-flex').value = flex;
   document.getElementById('f-shaft-weight').value = '';
-  document.getElementById('f-shaft-material').value = FORM_DEFAULTS.shaftMaterial;
+  document.getElementById('f-shaft-material').value = editAutoMaterial('', effectiveType);   // (v27) Type 기본값
   document.getElementById('f-price').value = '';
   document.getElementById('f-cost').value = '';
 
@@ -1021,7 +1037,9 @@ function populateEditForm(aiResult) {
   document.getElementById('f-shaft-model').value = aiResult.shaft_model || '';
   const weightNum = aiResult.shaft_weight ? String(aiResult.shaft_weight).replace(/[^\d]/g, '') : '';
   document.getElementById('f-shaft-weight').value = weightNum;
-  document.getElementById('f-shaft-material').value = aiResult.shaft_material || FORM_DEFAULTS.shaftMaterial;
+  // (v27) 재질: 넘어온 값(음성 확인 화면) > 샤프트 이름·Type 자동 판단 — 직접 입력 경로도 동일
+  document.getElementById('f-shaft-material').value = aiResult.shaft_material ||
+    editAutoMaterial([aiResult.shaft_brand, aiResult.shaft_model].filter(Boolean).join(' '), effectiveType);
 
   // AI gender/handed가 명시되어 있으면 덮어쓰기 (resetEditForm 이후)
   if (aiResult.gender === 'Men' || aiResult.gender === 'Women') {
@@ -1533,6 +1551,7 @@ function persistEntry() {
   if (!entry) return false;
   STATE.entries.push(entry);
   saveToStorage();
+  if (typeof newDbRecord === 'function') newDbRecord(entry);   // (v28) 메인 DB에 없는 조합이면 신규 후보함에 기록
   return true;
 }
 
@@ -1642,7 +1661,31 @@ function restoreEntriesV22() {
 /* ================================================================
    RENDER LIST
    ================================================================ */
+/* (v28) DB 신규 후보함 표시 — 데이터·판정은 match.js(newDb*), 내보내기는 export.js(exportNewDb) */
+function renderNewDbBox() {
+  if (typeof newDbPrune !== 'function') return;
+  const list = newDbPrune();
+  const todo = list.filter(r => !r.exported).length;
+  const done = list.length - todo;
+  document.getElementById('newdb-summary').textContent = list.length
+    ? `내보낼 항목 ${todo}건 · 내보냄(DB 반영 대기) ${done}건`
+    : '아직 없습니다 — DB에 없는 브랜드·모델·샤프트로 저장하면 여기에 모입니다.';
+  document.getElementById('newdb-list').innerHTML = list.slice().reverse().map(r =>
+    `<div style="padding:3px 0;border-bottom:1px solid var(--border)">${r.exported ? '✓' : '•'} ${escHtml(r.type)} · ${escHtml(r.brand)} · ${escHtml(r.model)}${r.shaft ? ' · ' + escHtml(r.shaft) : ''} <small>(${escHtml(r.reason)}${r.count > 1 ? ', ' + r.count + '회' : ''})</small></div>`
+  ).join('');
+  document.getElementById('newdb-export-btn').textContent = `내보내기 (${todo}건)`;
+}
+function clearExportedNewDb() {
+  if (typeof newDbRead !== 'function') return;
+  const list = newDbRead(), keep = list.filter(r => !r.exported);
+  if (keep.length === list.length) { toast('내보낸 항목이 없습니다', true); return; }
+  if (!confirm(`내보낸 ${list.length - keep.length}건을 목록에서 지울까요?\n(PC에서 DB 반영을 마친 뒤에 지우세요. DB 갱신 후에는 자동으로도 빠집니다)`)) return;
+  newDbWrite(keep);
+  renderNewDbBox();
+}
+
 function renderList() {
+  renderNewDbBox();
   const entries = STATE.entries;
   const tbody = document.getElementById('list-tbody');
   const empty = document.getElementById('list-empty');

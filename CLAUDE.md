@@ -23,7 +23,7 @@
 
 ---
 
-## 앱 구조 (index.html) — v27 기준
+## 앱 구조 (index.html) — v28 기준
 - **Screen 1 (Input):** Club Type 선택 → **🎤 음성 입력(기본)** 또는 ⌨️ 직접 입력. 음성: 한 문장 → Claude 해석 → DB 검증 → 확인 화면(틀린 필드만 후보 버튼/필드만 다시 말하기/자판) → Edit. (v25에서 사진 촬영·AI 사진 분석 **전량 제거**. 내부 ID `screen-capture`/`nav-capture`/`capture-type`는 유지)
 - **Screen 2 (Edit):** 입력 결과 편집 + VGT Price(→ Gemini 앱으로 시세 질문 넘기기) + 저장. (v26에서 VGT Store 인앱 조회·eBay 링크 **삭제**)
 - **Screen 3 (List):** 등록 목록 + CSV/XLSX 내보내기
@@ -184,6 +184,16 @@ app/
 build_match_tree.py   ← (신규) 엑셀→JSON 변환
 data/00 matching data.xlsx ← (신규) 매칭 원본 7,120건
 ```
+
+### v28 변경 (2026-11-29, DB 신규 후보함 — 폰 학습분을 메인 DB로 넘기는 경로)
+- **배경(사용자 질문)**: DB에 없어 직접 입력한 브랜드·모델·샤프트는 어디에 남나? → 방법 A 학습분은 `STATE.entries`(=`localStorage.golf_entries`) **그 자체**라서 그 폰에만 있고, 상품 삭제·`Clear All`·캐시 삭제 시 함께 사라졌다. Export XLSX 에는 SHAFT 가 없어 복구도 불가. 영구 반영은 `_template.xlsx` 수작업뿐이었다.
+- **v20 철회 사유와의 차이**: v19 `Export DB` 는 판매용 Export → Clear All 사이에 **매번 눌러야** 보존되는 구조라 철회됐다. v28 후보함은 **상품 목록과 별도 저장**이라 Clear All 과 무관 → 누르는 순서·시점 제약이 없다(월 1회 아무 때나).
+- **`app/match.js`**: `NEWDB_KEY='match_new'` · `newDbRead/newDbWrite` · `matchBaseReady()`(DB 로드 실패 시 기록 안 함 — 전부 신규로 보이므로) · `newComboReason(type,brand,model,shaft)`(**기준 DB만**으로 판정, `vNameKey` 로 대소문자·공백·기호 무시, Single Iron 은 Iron Set 도 조회 → `신규 브랜드`/`신규 모델`/`신규 샤프트`/`모델-샤프트 신규 조합`/`''`) · `newDbRecord(entry)`(같은 조합은 count·last 만 갱신, 샤프트는 shaftBrand+shaftModel 한 칸, 이미 브랜드로 시작하면 중복 안 붙임) · `newDbPrune()`(메인 DB에 들어간 조합 자동 제거). `entriesAsCounter()` 가 후보함 행도 합산 → Clear All 뒤에도 그 폰에서 후보·음성 인식 유지.
+- **`app/index.html`**: `persistEntry()` 에서 `newDbRecord(entry)` 호출([저장만]/[저장] 공통). List 화면 맨 아래 `#newdb-box`(요약·목록·[내보내기 (N건)]·[내보낸 항목 비우기]), `renderNewDbBox()`(renderList 에서 호출), `clearExportedNewDb()`.
+- **`app/export.js`**: `exportNewDb()` — 미내보냄 행만, 조합당 1행, 시트 `final` 헤더 TYPE/BRAND/MODEL/SHAFT, 파일명 `db_new_yyyyMMdd-HHmm.xlsx`(SheetJS 없으면 같은 형식 CSV). 내보낸 행은 `exported` 날짜로 표시해 재내보내기 방지.
+- **`data/incoming/README.txt`**: 앱 내보내기 경로를 맨 앞에 추가.
+- **검증**: match.js/export.js/인라인 `node --check` OK, index.html NUL 0. 실DB 판정: M2+TM1-217(대소문자·공백 변형 포함)→DB 있음, 신규 모델/브랜드/샤프트/조합 각각 정확, 표기 변형 같은 조합→1행 count 2, Clear All 후에도 후보 노출. SheetJS(npm 0.18.5)로 만든 파일을 `build_match_tree.py --dry-run` 이 2행 정상 판독, 실제 빌드 후 재판정 시 반영된 2건 자동 제거·미반영 1건 유지. **폰 실기 테스트는 배포 후 사용자 확인 필요**.
+- **미포함**: List 편집 모달(`saveEditModal`)에서 브랜드·모델을 고친 경우는 후보함에 기록하지 않는다(저장 시점 기준).
 
 ### v27 변경 (2026-11-29, 입력 화면 Men/Right/Standard 고정 · 재질 자동 선택 · Grip 토글)
 - **배경(사용자 지적)**: ① Women 상품을 저장하면 다음 상품도 Women 으로 시작(Handed·Grip 도 동일). 원인: `buildEntry()` 가 저장 때 `STATE.gender/handed/grip` 에 직전 값을 기억 → `openVoiceConfirm()`·`resetEditForm()` 이 그 값으로 시작. ② 재질(Graphite/Steel)은 "그라파이트/스틸"을 **말했을 때만** 선택되고, 안 말하면 Edit 에서 Type 과 무관하게 항상 `Graphite`(`FORM_DEFAULTS.shaftMaterial`) → N.S.PRO 아이언·웨지·퍼터가 Graphite 로 등록될 위험.
@@ -390,7 +400,7 @@ data/incoming/_template.xlsx 복사 → 2026-09.xlsx 등으로 저장
   → push.bat
   → 폰 앱 완전 종료 후 재실행
 ```
-주기는 월 1회. 폰 등록분(방법 A)은 그 기기 안에서만 후보로 뜨고 `Clear All` 시 사라진다 — 이제 **영구 반영 경로는 이 수작업 절차 하나뿐**이다.
+주기는 월 1회. 폰 등록분(방법 A)은 그 기기 안에서만 후보로 뜨고 `Clear All` 시 사라진다 — 이제 **영구 반영 경로는 이 수작업 절차 하나뿐**이다. → **(v28) 앱 List 화면 "DB 신규 후보" 내보내기 파일을 이 절차의 반입 파일로 쓸 수 있게 됨.**
 
 ### v19 변경 (2026-08-18, 방법 B 실행 경로 개통 — 폰 누적분을 기준 DB로 흡수)
 
@@ -508,6 +518,8 @@ Cowork **Edit 도구로 index.html/match.js/sw.js/CLAUDE.md 수정 시 파일 �
 - git 커밋·푸시는 여전히 Windows `push.bat` 에서. 원격 대조는 `git ls-remote`.
 
 ### 회귀 방지 메모
+- **(v28) 신규 판정은 반드시 기준 DB(`MATCH.tree`/`MATCH.shaft`)만으로** — 학습분(`entriesAsCounter`)이 섞인 후보 함수(`getModelCandidates` 등)로 판정하면 한 번 저장한 조합이 "DB에 있음"으로 보여 후보함에 안 쌓인다. 반대로 DB 로드 실패(`matchBaseReady()` false) 때 기록하면 전부 신규로 쌓이니 막아 둘 것.
+- **(v28) 후보함 내보내기는 조합당 1행** — `build_match_tree.py` 는 행 수를 빈도로 더한다. count 만큼 행을 늘리면 후보 순위가 왜곡된다. 같은 파일 재투입은 해시 대장이 막지만, **같은 조합을 다른 파일로 다시 넣는 것은 못 막으니** `exported` 표시를 지울 때 주의.
 - **(v27) Gender/Handed/Grip 을 직전 상품에서 이어받게 하지 말 것** — 새 상품은 항상 `FORM_DEFAULTS`(Men/Right/Standard)로 시작. 연속 등록 편의로 `STATE` 기억을 되살리면 Women/Lefty 상품 뒤에 남자용이 Women 으로 잘못 등록된다(v27 사용자 지적).
 - **(v27) 재질 자동 판정이 틀리면 `rules.js` `VOICE.steelShaft`/`graphiteShaft` 정규식에만 추가** — 스틸 브랜드의 그라파이트 모델(KBS TGI/PGI/TD, Project X HZRDUS·Cypher 등)은 `graphiteShaft` 에 넣을 것(스틸보다 먼저 검사). DB 샤프트명에 "Original"·브랜드명·퍼터 헤드명이 많아 **목록에 없는 이름은 Type 기본값**으로 둔다(이름 있으면 Graphite 로 보던 첫 안은 퍼터가 전부 Graphite 가 되어 기각).
 - **(v26) Gemini 질문문은 짧게 유지할 것** — 사용자 Gemini 가 “중고시세” 키워드로 스킬을 자동 적용한다. 스킬 지시문을 앱에 복제하면 스킬 수정 시 두 곳이 어긋난다. 키워드(`중고시세`)를 바꾸면 Gemini 쪽 트리거도 확인.

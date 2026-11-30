@@ -96,3 +96,39 @@ function exportXLSX() {
   XLSX.writeFile(wb, `golf_clubs_${dateStr}.xlsx`);
   toast('XLSX exported!');
 }
+
+/* ================================================================
+   (v28) DB 신규 후보함 내보내기 — data/incoming 양식(시트 'final', TYPE/BRAND/MODEL/SHAFT)
+   아직 안 내보낸 행만, 조합당 1행(빈도 부풀림 방지). 내보낸 행은 exported 날짜로 표시.
+   PC: 파일을 data/incoming/ 에 두고 → py build_match_tree.py --dry-run → py build_match_tree.py → push.bat
+   ================================================================ */
+function exportNewDb() {
+  const list = (typeof newDbPrune === 'function') ? newDbPrune() : [];
+  const todo = list.filter(r => !r.exported);
+  if (!todo.length) { toast(list.length ? '새로 내보낼 항목이 없습니다 (모두 내보냄)' : 'DB 신규 후보가 없습니다', true); return; }
+  const aoa = [['TYPE', 'BRAND', 'MODEL', 'SHAFT']].concat(todo.map(r => [r.type, r.brand, r.model, r.shaft || '']));
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  let ok = false;
+  if (typeof XLSX !== 'undefined') {
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 12 }, { wch: 16 }, { wch: 26 }, { wch: 32 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'final');
+    XLSX.writeFile(wb, `db_new_${stamp}.xlsx`);
+    ok = true;
+  } else {                                            // SheetJS 로드 실패 → CSV (build_match_tree.py 가 CSV 도 읽음)
+    const csv = aoa.map(r => r.map(csvCell).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a'); a.href = url; a.download = `db_new_${stamp}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    ok = true;
+  }
+  if (ok) {
+    const day = d.toISOString().slice(0, 10);
+    todo.forEach(r => { r.exported = day; });
+    newDbWrite(list);
+    if (typeof renderNewDbBox === 'function') renderNewDbBox();
+    toast(`DB 신규 후보 ${todo.length}건 내보냄 → PC data/incoming 에 넣으세요`);
+  }
+}

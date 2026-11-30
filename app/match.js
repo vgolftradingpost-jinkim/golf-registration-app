@@ -5,6 +5,8 @@
    · SHAFT 3단계 폴백 (BRAND+MODEL > BRAND > TYPE) — shaft_index.json
    · 퍼지 매칭 (오타 보정, 후보 0건일 때 폴백 필터)
    · 방법 A: STATE.entries(직접 등록 항목) 런타임 병합 — 자동 학습
+   · (v28) DB 신규 후보함(localStorage 'match_new'): 메인 DB에 없는 조합을 상품 목록과 별도로 보관
+     — 상품 삭제·Clear All·Export 와 무관하게 유지, 후보에도 병합, List 화면에서 incoming 양식으로 내보내기
    계획서: docs/improve-plan_manual-input_20260604.md
    v14 (2026-06-04) — 음성(Web Speech) 제거, 칩→드롭다운 전환
    v23 (2026-11-27) — Single Iron 후보에 Iron Set 후보를 뒤에 합산 (MATCH_TYPE_FALLBACK)
@@ -48,12 +50,86 @@ function entriesAsCounter(extractor) {
   // extractor(entry) → [key, ...] (없으면 빈 배열)
   const c = Object.create(null);
   const list = (typeof STATE !== 'undefined' && Array.isArray(STATE.entries)) ? STATE.entries : [];
-  for (const e of list) {
+  // (v28) 신규 후보함도 학습분으로 합산 — Clear All 뒤에도 그 폰에서는 계속 후보로 나온다
+  const extra = newDbRead().map(r => ({ type: r.type, brand: r.brand, model: r.model, shaftModel: r.shaft }));
+  for (const e of list.concat(extra)) {
     for (const k of extractor(e)) {
       if (k) c[k] = (c[k] || 0) + 1;
     }
   }
   return c;
+}
+
+/* ================================================================
+   (v28) DB 신규 후보함 — 메인 DB(match_tree / shaft_index)에 없는 조합만 모아 incoming 으로 넘긴다
+   행: { key, type, brand, model, shaft, reason, count, first, last, exported(날짜|'') }
+   판정은 기준 DB만 사용(학습분 제외), 표기 변형은 vNameKey(대소문자·공백·기호 무시)로 같은 것으로 본다
+   ================================================================ */
+const NEWDB_KEY = 'match_new';
+function newDbRead() {
+  try { const a = JSON.parse(localStorage.getItem(NEWDB_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function newDbWrite(list) {
+  try { localStorage.setItem(NEWDB_KEY, JSON.stringify(list)); return true; }
+  catch (e) { console.warn('match_new 저장 실패', e); return false; }
+}
+function matchBaseReady() { return !!(MATCH.loaded && MATCH.tree && Object.keys(MATCH.tree).length); }
+/* 기준 DB에 없는 부분 → 사유 문자열, 전부 있으면 '' */
+function newComboReason(type, brand, model, shaft) {
+  const tKeys = [type].concat(MATCH_TYPE_FALLBACK[type] || []);
+  const bk = vNameKey(brand), mk = vNameKey(model), sk = vNameKey(shaft);
+  let brandHit = false, modelHit = false;
+  for (const ty of tKeys) {
+    const t = MATCH.tree[ty] || {};
+    for (const b in t) {
+      if (vNameKey(b) !== bk) continue;
+      brandHit = true;
+      for (const m in t[b]) if (vNameKey(m) === mk) { modelHit = true; break; }
+    }
+  }
+  if (!brandHit) return '신규 브랜드';
+  if (!modelHit) return '신규 모델';
+  if (!sk) return '';
+  const sh = MATCH.shaft || {};
+  for (const key in (sh.byModel || {})) {
+    const i = key.indexOf('||');
+    if (vNameKey(key.slice(0, i)) !== bk || vNameKey(key.slice(i + 2)) !== mk) continue;
+    for (const s in sh.byModel[key]) if (vNameKey(s) === sk) return '';
+  }
+  const anywhere = getAllShaftBaseKeys().has(sk);
+  return anywhere ? '모델-샤프트 신규 조합' : '신규 샤프트';
+}
+let _shaftBaseKeys = null;
+function getAllShaftBaseKeys() {
+  if (_shaftBaseKeys) return _shaftBaseKeys;
+  const set = new Set(), sh = MATCH.shaft || {};
+  ['byModel', 'byBrand', 'byType'].forEach(g => { const o = sh[g] || {}; for (const k in o) for (const n in o[k]) set.add(vNameKey(n)); });
+  return (_shaftBaseKeys = set);
+}
+/* 등록 항목 저장 시 호출 — 신규면 후보함에 기록(같은 조합은 count 만 증가) */
+function newDbRecord(e) {
+  if (!e || !matchBaseReady()) return;               // DB 로드 실패 시 전부 신규로 보이므로 기록하지 않음
+  const type = e.type || '', brand = (e.brand || '').trim(), model = (e.model || '').trim();
+  if (!type || !brand || !model) return;
+  const sb = (e.shaftBrand || '').trim(), sm = (e.shaftModel || '').trim();
+  const shaft = (sb && !vNameKey(sm).startsWith(vNameKey(sb))) ? (sb + ' ' + sm).trim() : (sm || sb);
+  const reason = newComboReason(type, brand, model, shaft);
+  if (!reason) return;
+  const key = [type, vNameKey(brand), vNameKey(model), vNameKey(shaft)].join('|');
+  const list = newDbRead(), now = new Date().toISOString().slice(0, 10);
+  const hit = list.find(r => r.key === key);
+  if (hit) { hit.count = (hit.count || 1) + 1; hit.last = now; }
+  else list.push({ key, type, brand, model, shaft, reason, count: 1, first: now, last: now, exported: '' });
+  newDbWrite(list);
+}
+/* 메인 DB 갱신으로 이미 들어간 조합은 자동 제거 */
+function newDbPrune() {
+  if (!matchBaseReady()) return newDbRead();
+  const list = newDbRead();
+  const keep = list.filter(r => newComboReason(r.type, r.brand, r.model, r.shaft));
+  if (keep.length !== list.length) newDbWrite(keep);
+  return keep;
 }
 
 /* 두 count 맵을 합산하여 빈도 내림차순 key 배열 반환 */
